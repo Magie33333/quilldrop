@@ -92,7 +92,7 @@ export default function PathScreen({
       icon: Sparkles,
       title: t(lang, "Nálada písaře", "Scribe's Mood"),
       diff: t(lang, "Snadná", "Easy"),
-      desc: t(lang, "Urči vyznění kolofonu ve 3 otázkách.", "Identify a colophon's tone in 3 quick steps."),
+      desc: t(lang, "Urči vyznění autentického středověkého kolofonu.", "Identify the tone of an authentic medieval colophon."),
       rewardPackLabel: t(lang, "+1 Písařská složka", "+1 Scribal Quire"),
       rewardXp: "+45 XP",
     },

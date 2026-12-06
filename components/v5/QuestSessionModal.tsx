@@ -1,9 +1,22 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Flame, Heart, HelpCircle, PackageOpen, Sparkles, X, XCircle, ZoomIn } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Crosshair,
+  Flame,
+  Heart,
+  HelpCircle,
+  PackageOpen,
+  Sparkles,
+  X,
+  XCircle,
+  ZoomIn,
+} from "lucide-react";
 import { playCoinClink, playQuillScratch, playSoftClick, playTriumphFanfare } from "@/app/audio";
 import {
   getQuestionExplanation,
@@ -17,7 +30,7 @@ import {
 import type { Language } from "@/app/data/translations";
 import type { PackQuality } from "@/app/levels";
 import BundleArt from "./BundleArt";
-import CardArt from "./CardArt";
+import CardArt, { resolveCardFullImageUrls } from "./CardArt";
 import ModalFrame from "./ModalFrame";
 import { computeTranscriptionSimilarity, PACK_META, t, type Card, type GameKind } from "./model";
 
@@ -25,10 +38,20 @@ const MAX_PALEO_ATTEMPTS = 5;
 const ZOOM_STEPS = [1, 2, 4, 6, 10] as const;
 const CONFETTI_COLORS = ["#F0B429", "#C93B2B", "#2D8A56", "#2557A7", "#7A3B99"];
 
-function maskFirstLetters(phrase: string): string {
+function formatProgressiveLetterHint(phrase: string, level: 1 | 2): string {
   return phrase
     .split(/\s+/)
-    .map((word) => (word.length <= 2 ? word : `${word[0]}${"_".repeat(Math.min(5, word.length - 1))}`))
+    .map((word) => {
+      if (word.length <= 1) return word;
+      return Array.from(word)
+        .map((ch, idx) => {
+          if (!/[a-zA-ZÀ-ž0-9]/.test(ch)) return ch;
+          if (idx === 0) return ch;
+          if (level === 2 && idx % 2 === 0 && idx < word.length - 1) return ch;
+          return "_";
+        })
+        .join("");
+    })
     .join(" ");
 }
 
@@ -61,7 +84,7 @@ export default function QuestSessionModal({
   onClose: () => void;
 }) {
   const isPaleoMode = kind === "paleo";
-  const totalSteps = questions.length;
+  const totalSteps = Math.max(1, questions.length);
   const [stepIdx, setStepIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -72,47 +95,120 @@ export default function QuestSessionModal({
   const [showCompletion, setShowCompletion] = useState(false);
   const [reported, setReported] = useState(false);
 
-  // Paleo lupa
+  // Paleo lupa a nápověda přepisu
   const [transcriptInput, setTranscriptInput] = useState("");
   const [attemptsLeft, setAttemptsLeft] = useState(MAX_PALEO_ATTEMPTS);
   const [lastSimilarity, setLastSimilarity] = useState<number | null>(null);
-  const [showLetterHint, setShowLetterHint] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState<(typeof ZOOM_STEPS)[number]>(1);
+  const [letterHintLevel, setLetterHintLevel] = useState<0 | 1 | 2>(0);
+  const [zoomLevel, setZoomLevel] = useState<number>(2);
   const [loupeUsed10x, setLoupeUsed10x] = useState(false);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDraggingPan, setIsDraggingPan] = useState(false);
+  const [imgAttempt, setImgAttempt] = useState(0);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const imgBoxRef = useRef<HTMLDivElement>(null);
   const dragOriginRef = useRef<{ clientX: number; clientY: number; startX: number; startY: number } | null>(null);
 
   const currentQ = questions[stepIdx] || questions[0];
 
   const linkedCard = useMemo(() => {
-    if (!cards.length) return null;
-    if (currentQ?.card_id) {
-      const found = cards.find(
-        (c) => String(c.id) === String(currentQ.card_id) || String(c.uuid) === String(currentQ.card_id)
-      );
-      if (found) return found;
-    }
-    return cards[0];
+    if (!cards.length || !currentQ?.card_id) return cards[0] || null;
+    const found = cards.find(
+      (c) => String(c.id) === String(currentQ.card_id) || String(c.uuid) === String(currentQ.card_id)
+    );
+    return found || cards[0] || null;
   }, [cards, currentQ]);
 
-  const rewardPack: PackQuality = kind === "paleo" ? "masterwork" : kind === "cipher" ? "refined" : "standard";
+  const fullImageUrls = useMemo(
+    () => (linkedCard ? resolveCardFullImageUrls(linkedCard) : []),
+    [linkedCard]
+  );
+  const currentFullSrc = fullImageUrls[Math.min(imgAttempt, Math.max(0, fullImageUrls.length - 1))] || "";
+
+  const normalizedRegions = useMemo(() => {
+    return (currentQ?.highlight_regions || []).map((reg, idx) => ({
+      x: reg.x,
+      y: reg.y,
+      w: reg.w ?? reg.width ?? 22,
+      h: reg.h ?? reg.height ?? 10,
+      lineNumber: reg.line_number ?? idx + 1,
+    }));
+  }, [currentQ]);
+
+  const centerOnHighlight = useCallback(
+    (targetZoom: number) => {
+      const box = imgBoxRef.current;
+      const reg = normalizedRegions[0];
+      if (!box || !reg || targetZoom <= 1.05) {
+        setPan({ x: 0, y: 0 });
+        return;
+      }
+      const boxW = box.offsetWidth;
+      const boxH = box.offsetHeight;
+      if (boxW <= 0 || boxH <= 0) return;
+
+      const cx = (reg.x + reg.w / 2) / 100;
+      const cy = (reg.y + reg.h / 2) / 100;
+      const dx = (cx - 0.5) * boxW;
+      const dy = (cy - 0.5) * boxH;
+      setPan({
+        x: Math.round(-dx * targetZoom),
+        y: Math.round(-dy * targetZoom),
+      });
+    },
+    [normalizedRegions]
+  );
+
+  // Kolečko myši plynule přibližuje/oddaluje kolem středu pohledu bez scrollování stránky
+  useEffect(() => {
+    if (!isPaleoMode || showCompletion) return;
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.2 : 0.84;
+      setZoomLevel((prevZ) => {
+        const nextZ = Math.max(1, Math.min(10, Number((prevZ * factor).toFixed(2))));
+        if (nextZ >= 9.8) setLoupeUsed10x(true);
+        if (nextZ <= 1.02) {
+          setPan({ x: 0, y: 0 });
+        } else {
+          setPan((prevPan) => ({
+            x: Math.round(prevPan.x * (nextZ / prevZ)),
+            y: Math.round(prevPan.y * (nextZ / prevZ)),
+          }));
+        }
+        return nextZ;
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [isPaleoMode, showCompletion]);
+
+  const rewardPack: PackQuality =
+    kind === "paleo"
+      ? "masterwork"
+      : kind === "cipher" || currentQ?.mode === "script"
+        ? "refined"
+        : "standard";
   const baseXp = kind === "paleo" ? 110 : kind === "cipher" ? 70 : 45;
   const baseCoins = kind === "paleo" ? 50 : kind === "cipher" ? 35 : 25;
 
-  const title = getQuestionTitle(currentQ, lang);
-  const intro = getQuestionIntro(currentQ, lang);
-  const rawTranslation = getQuestionTranslation(currentQ, lang);
+  const title = currentQ ? getQuestionTitle(currentQ, lang) : "";
+  const intro = currentQ ? getQuestionIntro(currentQ, lang) : "";
+  const rawTranslation = currentQ ? getQuestionTranslation(currentQ, lang) : "";
   const translation = rawTranslation && !/připravuje|pending/i.test(rawTranslation) ? rawTranslation : "";
-  const options = getQuestionOptions(currentQ, lang);
-  const explanation = getQuestionExplanation(currentQ, lang);
-  const hint = getQuestionHint(currentQ, lang);
+  const options = currentQ ? getQuestionOptions(currentQ, lang) : [];
+  const explanation = currentQ ? getQuestionExplanation(currentQ, lang) : "";
+  const hint = currentQ ? getQuestionHint(currentQ, lang) : "";
+  const isScriptVisualMode = !isPaleoMode && (currentQ?.mode === "script" || currentQ?.mode === "century");
 
   const finalizeSession = (finalCorrect: number, forceWin?: boolean) => {
     if (reported) return;
     setReported(true);
     const accuracy = Math.round((finalCorrect / Math.max(1, totalSteps)) * 100);
-    const won = forceWin ?? (isPaleoMode ? finalCorrect >= 1 : finalCorrect >= Math.ceil(totalSteps * 0.66));
+    const won = forceWin ?? finalCorrect >= totalSteps;
     const earnedXp = isPractice ? (won ? 15 : 5) : won ? baseXp : 15;
     const earnedCoins = isPractice ? (won ? 10 : 0) : won ? baseCoins : 5;
 
@@ -145,7 +241,7 @@ export default function QuestSessionModal({
   };
 
   const handleOptionPick = (idx: number) => {
-    if (stepResult || showCompletion) return;
+    if (stepResult || showCompletion || !currentQ) return;
     playSoftClick();
     setSelectedOption(idx);
     const isCorrect = idx === currentQ.correct_index;
@@ -186,7 +282,7 @@ export default function QuestSessionModal({
 
   const handleTranscriptionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (stepResult || !transcriptInput.trim()) return;
+    if (stepResult || !transcriptInput.trim() || !currentQ) return;
     playQuillScratch();
     const target = currentQ.target_transcription || currentQ.quote;
     const candidates = [target, ...(currentQ.accepted_variants || [])];
@@ -208,37 +304,31 @@ export default function QuestSessionModal({
     }
   };
 
-  const handleZoomChange = (z: (typeof ZOOM_STEPS)[number]) => {
+  const handleZoomChange = (nextZ: number) => {
     playSoftClick();
-    setZoomLevel(z);
-    if (z === 1) setPan({ x: 0, y: 0 });
-    if (z >= 10) setLoupeUsed10x(true);
+    const prevZ = zoomLevel;
+    setZoomLevel(nextZ);
+    if (nextZ >= 9.8) setLoupeUsed10x(true);
+    if (nextZ <= 1.02) {
+      setPan({ x: 0, y: 0 });
+    } else if (prevZ <= 1.02) {
+      centerOnHighlight(nextZ);
+    } else {
+      setPan((p) => ({
+        x: Math.round(p.x * (nextZ / prevZ)),
+        y: Math.round(p.y * (nextZ / prevZ)),
+      }));
+    }
   };
 
-  const modeTitle =
-    kind === "mood"
-      ? t(lang, "Nálada písaře", "Scribe's Mood")
-      : kind === "cipher"
-        ? t(lang, "Šifry a písmo", "Ciphers & Scripts")
-        : t(lang, "Paleografická lupa", "Paleographic Loupe");
-
-  const finalAccuracy = Math.round((correctCount / Math.max(1, totalSteps)) * 100);
-  const sessionWon = isPaleoMode ? correctCount >= 1 : correctCount >= Math.ceil(totalSteps * 0.66);
-  const packMeta = PACK_META[rewardPack];
-
-  const hasInteracted =
-    stepIdx > 0 ||
-    selectedOption !== null ||
-    transcriptInput.trim().length > 0 ||
-    attemptsLeft < MAX_PALEO_ATTEMPTS;
-
   const handleRequestClose = () => {
-    if (!showCompletion && !reported && !isPractice && hasInteracted) {
+    // Jakékoli předčasné ukončení placené/odměněné výzvy (i před prvním kliknutím) spotřebuje denní pokus
+    if (!showCompletion && !reported && !isPractice) {
       const ok = window.confirm(
         t(
           lang,
-          "Opravdu chceš ukončit rozehranou výzvu? Dnešní pokus bude započítán jako neúspěšný.",
-          "Leave this challenge in progress? Today's attempt will count as failed."
+          "Opravdu chceš ukončit rozehranou výzvu? Dnešní pokus bude spotřebován a započítán jako neúspěšný.",
+          "Leave this challenge? Today's attempt will be consumed and counted as failed."
         )
       );
       if (!ok) return;
@@ -249,11 +339,28 @@ export default function QuestSessionModal({
     onClose();
   };
 
+  const modeTitle =
+    kind === "mood"
+      ? t(lang, "Nálada písaře", "Scribe's Mood")
+      : kind === "cipher"
+        ? t(lang, "Šifry a písmo", "Ciphers & Scripts")
+        : t(lang, "Paleografická lupa", "Paleographic Loupe");
+
+  const finalAccuracy = Math.round((correctCount / Math.max(1, totalSteps)) * 100);
+  const sessionWon = correctCount >= totalSteps;
+  const packMeta = PACK_META[rewardPack];
+  const transcriptionTarget = currentQ?.target_transcription || currentQ?.quote || "";
+  const transcriptionWordCount = transcriptionTarget.trim().split(/\s+/).filter(Boolean).length;
+
   return (
     <ModalFrame
       title={isPractice ? `${modeTitle} · ${t(lang, "Volný trénink", "Free Practice")}` : modeTitle}
-      subtitle={!showCompletion ? t(lang, `Krok ${stepIdx + 1} z ${totalSteps}`, `Step ${stepIdx + 1} of ${totalSteps}`) : undefined}
-      maxWidth={720}
+      subtitle={
+        !showCompletion && totalSteps > 1
+          ? t(lang, `Krok ${stepIdx + 1} z ${totalSteps}`, `Step ${stepIdx + 1} of ${totalSteps}`)
+          : undefined
+      }
+      maxWidth={740}
       onClose={handleRequestClose}
     >
       {showCompletion ? (
@@ -324,9 +431,13 @@ export default function QuestSessionModal({
             </button>
           </div>
         </motion.div>
+      ) : !currentQ ? (
+        <div className="q5-meta-box" style={{ textAlign: "center", padding: 24 }}>
+          {t(lang, "Pro tuto výzvu teď nejsou dostupné žádné otázky.", "No challenges available right now.")}
+        </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
-          {/* DUOLINGO PROGRESS BAR */}
+          {/* PROGRESS BAR A ŽIVOTY */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ display: "flex", gap: 6, flex: 1 }}>
               {questions.map((_, i) => {
@@ -378,22 +489,31 @@ export default function QuestSessionModal({
           </div>
 
           {!isPaleoMode ? (
-            <div className="q5-quote-parchment">
-              <p className="q5-latin" style={{ margin: 0, fontSize: 19, fontStyle: "italic", fontWeight: 500, lineHeight: 1.42 }}>
-                „{currentQ.quote}“
-              </p>
-              {translation && (
-                <p style={{ margin: "8px 0 0", fontSize: 13.5, color: "var(--ink-2)", fontWeight: 600 }}>
-                  {translation}
-                </p>
+            <>
+              {isScriptVisualMode && linkedCard && (
+                <div className="q5-script-scan-frame">
+                  <CardArt card={linkedCard} alt={title} eager />
+                </div>
               )}
-            </div>
+
+              <div className="q5-quote-parchment">
+                <p className="q5-latin" style={{ margin: 0, fontSize: 18.5, fontStyle: "italic", fontWeight: 500, lineHeight: 1.42 }}>
+                  „{currentQ.quote}“
+                </p>
+                {translation && !isScriptVisualMode && (
+                  <p style={{ margin: "8px 0 0", fontSize: 13.5, color: "var(--ink-2)", fontWeight: 600 }}>
+                    {translation}
+                  </p>
+                )}
+              </div>
+            </>
           ) : (
             linkedCard && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <div
-                  className="q5-loupe-stage"
-                  style={{ height: 225, cursor: zoomLevel > 1 ? "grab" : "default" }}
+                  ref={stageRef}
+                  className="q5-loupe-stage q5-loupe-stage-locked"
+                  style={{ height: 280, cursor: zoomLevel > 1 ? (isDraggingPan ? "grabbing" : "grab") : "default" }}
                   onPointerDown={(e) => {
                     if (zoomLevel <= 1) return;
                     e.currentTarget.setPointerCapture(e.pointerId);
@@ -404,7 +524,7 @@ export default function QuestSessionModal({
                     if (!dragOriginRef.current || zoomLevel <= 1) return;
                     const dx = e.clientX - dragOriginRef.current.clientX;
                     const dy = e.clientY - dragOriginRef.current.clientY;
-                    const limit = 160 * zoomLevel;
+                    const limit = 260 * zoomLevel;
                     setPan({
                       x: Math.max(-limit, Math.min(limit, dragOriginRef.current.startX + dx)),
                       y: Math.max(-limit, Math.min(limit, dragOriginRef.current.startY + dy)),
@@ -415,56 +535,103 @@ export default function QuestSessionModal({
                     setIsDraggingPan(false);
                   }}
                 >
+                  {/* Transformuje se SKEN I VÝŘEZ SPOLEČNĚ jako jediný tuhý celek = nulový posun při zoomu */}
                   <div
+                    className="q5-loupe-transform-plane"
                     style={{
-                      width: "100%",
-                      height: "100%",
                       transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoomLevel})`,
                       transformOrigin: "center center",
-                      transition: isDraggingPan ? "none" : "transform 0.22s ease",
+                      transition: isDraggingPan ? "none" : "transform 0.18s ease-out",
                     }}
                   >
-                    <CardArt card={linkedCard} alt={title} disableCrop={zoomLevel === 1} />
-                  </div>
-                  {currentQ.highlight_regions?.map((reg, i) => {
-                    const rw = reg.w ?? reg.width ?? 20;
-                    const rh = reg.h ?? reg.height ?? 10;
-                    return (
-                      <div
-                        key={i}
-                        style={{
-                          position: "absolute",
-                          left: `${reg.x}%`,
-                          top: `${reg.y}%`,
-                          width: `${rw}%`,
-                          height: `${rh}%`,
-                          border: "2px dashed #F7D569",
-                          borderRadius: 6,
-                          boxShadow: "0 0 0 2000px rgba(24, 16, 10, 0.34)",
-                          pointerEvents: "none",
+                    <div ref={imgBoxRef} className="q5-loupe-img-box">
+                      <img
+                        src={currentFullSrc}
+                        alt={title}
+                        draggable={false}
+                        onLoad={() => {
+                          if (normalizedRegions.length > 0) {
+                            requestAnimationFrame(() => centerOnHighlight(zoomLevel));
+                          }
                         }}
-                      >
-                        {reg.line_number !== undefined && (
-                          <span
+                        onError={() => {
+                          if (imgAttempt < fullImageUrls.length - 1) {
+                            setImgAttempt((a) => a + 1);
+                          }
+                        }}
+                      />
+
+                      {normalizedRegions.length > 0 && (
+                        <>
+                          <svg
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
                             style={{
                               position: "absolute",
-                              top: -18,
-                              left: 0,
-                              background: "#F7D569",
-                              color: "#2B1D12",
-                              fontSize: 10,
-                              fontWeight: 900,
-                              padding: "1px 5px",
-                              borderRadius: 4,
+                              inset: 0,
+                              width: "100%",
+                              height: "100%",
+                              pointerEvents: "none",
                             }}
                           >
-                            #{reg.line_number}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {zoomLevel >= 10 && (
+                            <defs>
+                              <mask id={`q5-spotlight-${currentQ.id || stepIdx}`}>
+                                <rect x="0" y="0" width="100" height="100" fill="white" />
+                                {normalizedRegions.map((reg, i) => (
+                                  <rect key={i} x={reg.x} y={reg.y} width={reg.w} height={reg.h} rx="0.8" fill="black" />
+                                ))}
+                              </mask>
+                            </defs>
+                            <rect
+                              x="0"
+                              y="0"
+                              width="100"
+                              height="100"
+                              fill="rgba(16, 10, 6, 0.56)"
+                              mask={`url(#q5-spotlight-${currentQ.id || stepIdx})`}
+                            />
+                          </svg>
+
+                          {normalizedRegions.map((reg, i) => (
+                            <div
+                              key={i}
+                              style={{
+                                position: "absolute",
+                                left: `${reg.x}%`,
+                                top: `${reg.y}%`,
+                                width: `${reg.w}%`,
+                                height: `${reg.h}%`,
+                                border: `${(1.8 / Math.max(1, zoomLevel * 0.5)).toFixed(2)}px dashed #F7D569`,
+                                borderRadius: 4,
+                                pointerEvents: "none",
+                                boxShadow: "inset 0 0 0 1px rgba(247, 213, 105, 0.45)",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  position: "absolute",
+                                  top: -15,
+                                  left: 0,
+                                  background: "#F7D569",
+                                  color: "#2B1D12",
+                                  fontSize: 9.5,
+                                  fontWeight: 900,
+                                  padding: "1px 4px",
+                                  borderRadius: 4,
+                                  lineHeight: 1.1,
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                #{reg.lineNumber}
+                              </span>
+                            </div>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {zoomLevel >= 9.8 && (
                     <span className="q5-loupe-badge">10× {t(lang, "Lupa aktivní", "Loupe active")}</span>
                   )}
                 </div>
@@ -475,11 +642,25 @@ export default function QuestSessionModal({
                     {lastSimilarity !== null && ` · ${t(lang, "Shoda", "Match")}: ${lastSimilarity}%`}
                   </span>
                   <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                    {normalizedRegions.length > 0 && (
+                      <button
+                        type="button"
+                        className="q5-chip"
+                        style={{ padding: "5px 9px", fontSize: 12 }}
+                        onClick={() => {
+                          const targetZ = Math.max(2, zoomLevel);
+                          setZoomLevel(targetZ);
+                          centerOnHighlight(targetZ);
+                        }}
+                      >
+                        <Crosshair size={12} /> {t(lang, "Zaměřit", "Focus")}
+                      </button>
+                    )}
                     {ZOOM_STEPS.map((z) => (
                       <button
                         key={z}
                         type="button"
-                        className={`q5-chip ${zoomLevel === z ? "active" : ""}`}
+                        className={`q5-chip ${Math.abs(zoomLevel - z) < 0.6 ? "active" : ""}`}
                         style={{ padding: "5px 9px", fontSize: 12 }}
                         onClick={() => handleZoomChange(z)}
                       >
@@ -534,13 +715,19 @@ export default function QuestSessionModal({
                 value={transcriptInput}
                 disabled={Boolean(stepResult)}
                 onChange={(e) => setTranscriptInput(e.target.value)}
-                placeholder={t(lang, "Přepiš latinská slova z pergamenu…", "Transcribe the highlighted Latin words…")}
+                placeholder={t(lang, "Přepiš označený řádek z pergamenu…", "Transcribe the highlighted manuscript line…")}
               />
-              {showLetterHint && (
+              {letterHintLevel > 0 && (
                 <div className="q5-hint-box">
-                  <strong>{t(lang, "První písmena:", "Starting letters:")}</strong>{" "}
-                  <span className="q5-latin" style={{ fontSize: 15 }}>
-                    {maskFirstLetters(currentQ.target_transcription || currentQ.quote)}
+                  <strong>
+                    {t(
+                      lang,
+                      `Osnova přepisu (${transcriptionWordCount} slov, úroveň ${letterHintLevel}/2):`,
+                      `Line skeleton (${transcriptionWordCount} words, level ${letterHintLevel}/2):`
+                    )}
+                  </strong>{" "}
+                  <span className="q5-latin" style={{ fontSize: 15, letterSpacing: "0.03em" }}>
+                    {formatProgressiveLetterHint(transcriptionTarget, letterHintLevel as 1 | 2)}
                   </span>
                 </div>
               )}
@@ -552,9 +739,16 @@ export default function QuestSessionModal({
                   <button
                     type="button"
                     className="q5-btn q5-btn-ghost q5-btn-sm"
-                    onClick={() => setShowLetterHint((v) => !v)}
+                    onClick={() => {
+                      playSoftClick();
+                      setLetterHintLevel((lvl) => (lvl === 0 ? 1 : lvl === 1 ? 2 : 0));
+                    }}
                   >
-                    {t(lang, "Napovědět písmena", "Reveal letters")}
+                    {letterHintLevel === 0
+                      ? t(lang, "Napovědět první písmena", "Hint: first letters")
+                      : letterHintLevel === 1
+                        ? t(lang, "Více písmen (2/2)", "Reveal more letters (2/2)")
+                        : t(lang, "Skrýt osnovu", "Hide skeleton")}
                   </button>
                 </div>
               )}
@@ -563,7 +757,14 @@ export default function QuestSessionModal({
 
           {hint && !stepResult && (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <button type="button" className="q5-btn q5-btn-ghost q5-btn-sm" onClick={() => setShowHint((h) => !h)}>
+              <button
+                type="button"
+                className="q5-btn q5-btn-ghost q5-btn-sm"
+                onClick={() => {
+                  playSoftClick();
+                  setShowHint((h) => !h);
+                }}
+              >
                 <HelpCircle size={14} />
                 {showHint ? t(lang, "Skrýt nápovědu", "Hide hint") : t(lang, "Nápověda", "Hint")}
               </button>
@@ -589,7 +790,7 @@ export default function QuestSessionModal({
                     <div style={{ fontWeight: 900, fontSize: 16 }}>
                       {stepResult === "correct"
                         ? t(lang, "Správně!", "Correct!")
-                        : t(lang, "Těsně vedle.", "Not quite right.")}
+                        : t(lang, "Tentokrát to nevyšlo.", "Not quite right.")}
                     </div>
                     {isPaleoMode && stepResult === "wrong" && currentQ.target_transcription && (
                       <div style={{ fontSize: 13.5, marginTop: 3, fontWeight: 700 }}>

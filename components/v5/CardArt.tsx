@@ -13,6 +13,11 @@ const LOCAL_ILLUMINATIONS_FALLBACK = [
   "/illuminations/killer-rabbit.jpg",
 ];
 
+const DEAD_REMOTE_URLS = new Set<string>([
+  "https://img.scribes.ff.cuni.cz/Olomouc/SOkA_Opava/CO_276/CO_276_f007r.jpg",
+  "https://img.scribes.ff.cuni.cz/Olomouc/SOkA_Opava/CO_276/CO_276_f004r.jpg",
+]);
+
 function getDeterministicFallbackImg(card: Card): string {
   const str = String(card.id || card.title || "0");
   let hash = 0;
@@ -20,6 +25,34 @@ function getDeterministicFallbackImg(card: Card): string {
     hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
   }
   return LOCAL_ILLUMINATIONS_FALLBACK[hash % LOCAL_ILLUMINATIONS_FALLBACK.length];
+}
+
+function getOptimizedRemoteThumbUrl(url: string): string | null {
+  if (url.includes("imagines.manuscriptorium.com/loris/") && url.endsWith("/full/full/0/default.jpg")) {
+    return url.replace("/full/full/0/default.jpg", "/full/1000,/0/default.jpg");
+  }
+  return null;
+}
+
+export function resolveCardFullImageUrls(card: Card): string[] {
+  const idStr = String(card.id);
+  const hasLocal = LOCAL_COLOPHON_IDS.has(idStr);
+  const localColophon = hasLocal ? `/colophons/${idStr}.jpg` : null;
+
+  const urls: string[] = [];
+  if (localColophon) urls.push(localColophon);
+  if (card.imageUrl && card.imageUrl !== localColophon && !DEAD_REMOTE_URLS.has(card.imageUrl)) {
+    urls.push(card.imageUrl);
+  }
+  if (
+    card.remoteImageUrl &&
+    !urls.includes(card.remoteImageUrl) &&
+    !DEAD_REMOTE_URLS.has(card.remoteImageUrl)
+  ) {
+    urls.push(card.remoteImageUrl);
+  }
+  urls.push(getDeterministicFallbackImg(card));
+  return urls;
 }
 
 export default function CardArt({
@@ -71,24 +104,13 @@ function CardArtInner({
   const localThumb = hasLocal ? `/thumbs/colophons/${idStr}.jpg` : null;
   const localColophon = hasLocal ? `/colophons/${idStr}.jpg` : null;
 
-  const candidateUrls: string[] = [];
-  if (useThumb && localThumb) candidateUrls.push(localThumb);
-  if (localColophon) candidateUrls.push(localColophon);
-  if (card.imageUrl && card.imageUrl !== localColophon) candidateUrls.push(card.imageUrl);
-  if (card.remoteImageUrl && !candidateUrls.includes(card.remoteImageUrl)) candidateUrls.push(card.remoteImageUrl);
-  candidateUrls.push(getDeterministicFallbackImg(card));
-
-  const currentSrc = candidateUrls[Math.min(attemptIndex, candidateUrls.length - 1)];
-  const isUsingFallbackArt = attemptIndex >= candidateUrls.length - 1;
-
   const cropW = Number(card.crop_w);
   const cropH = Number(card.crop_h);
   const cropX = Number(card.crop_x) || 0;
   const cropY = Number(card.crop_y) || 0;
 
-  const hasCrop =
+  const wantsCrop =
     !disableCrop &&
-    !isUsingFallbackArt &&
     card.crop_w !== undefined &&
     card.crop_w !== null &&
     !isNaN(cropW) &&
@@ -96,6 +118,38 @@ function CardArtInner({
     !isNaN(cropH) &&
     cropH > 5 &&
     !(cropW >= 99.5 && cropH >= 99.5 && cropX <= 0.5 && cropY <= 0.5);
+
+  // Pokud kartu ořezáváme (crop), nikdy nenačítáme malý 180px thumbnail, ale ostrý sken
+  // Pro vzdálené IIIF skeny v náhledu mřížky preferujeme 1000px šířku (~60 KB) s fallbackem na full
+  const candidateUrls: string[] = [];
+  const pushUnique = (u: string | null | undefined) => {
+    if (u && !DEAD_REMOTE_URLS.has(u) && !candidateUrls.includes(u)) {
+      candidateUrls.push(u);
+    }
+  };
+  if (useThumb && localThumb && !wantsCrop) pushUnique(localThumb);
+  pushUnique(localColophon);
+  if (card.imageUrl && card.imageUrl !== localColophon) {
+    if (useThumb) pushUnique(getOptimizedRemoteThumbUrl(card.imageUrl));
+    pushUnique(card.imageUrl);
+  }
+  if (card.remoteImageUrl) {
+    if (useThumb) pushUnique(getOptimizedRemoteThumbUrl(card.remoteImageUrl));
+    pushUnique(card.remoteImageUrl);
+  }
+  candidateUrls.push(getDeterministicFallbackImg(card));
+
+  const currentSrc = candidateUrls[Math.min(attemptIndex, candidateUrls.length - 1)];
+  const isUsingFallbackArt = attemptIndex >= candidateUrls.length - 1;
+  const hasCrop = wantsCrop && !isUsingFallbackArt;
+
+  // Rozšíření příliš drobných výřezů kolem středu, aby nebyl obrázek extrémně přiblížený a neostrý
+  const effW = Math.min(100, Math.max(cropW, 24));
+  const effH = Math.min(100, Math.max(cropH, 16));
+  const centerX = cropX + cropW / 2;
+  const centerY = cropY + cropH / 2;
+  const effX = Math.max(0, Math.min(100 - effW, centerX - effW / 2));
+  const effY = Math.max(0, Math.min(100 - effH, centerY - effH / 2));
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
@@ -161,10 +215,10 @@ function CardArtInner({
   };
 
   if (containerSize && naturalSize && containerSize.w > 0 && containerSize.h > 0) {
-    const cropXPx = (cropX / 100) * naturalSize.w;
-    const cropYPx = (cropY / 100) * naturalSize.h;
-    const cropWPx = (cropW / 100) * naturalSize.w;
-    const cropHPx = (cropH / 100) * naturalSize.h;
+    const cropXPx = (effX / 100) * naturalSize.w;
+    const cropYPx = (effY / 100) * naturalSize.h;
+    const cropWPx = (effW / 100) * naturalSize.w;
+    const cropHPx = (effH / 100) * naturalSize.h;
 
     const uniformScale = Math.min(containerSize.w / cropWPx, containerSize.h / cropHPx);
     const renderW = naturalSize.w * uniformScale;

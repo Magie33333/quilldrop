@@ -257,20 +257,27 @@ export async function fetchLiveQuestions(
       return { questions: DEFAULT_QUESTIONS, extraCards: [] };
     }
 
-    const dbQuestions: QuestionData[] = (data as RawDbQuestion[]).map((q) => {
-      let opts: [string, string][] = [];
-      let optsEn: [string, string][] | undefined = Array.isArray(q.options_en)
-        ? (q.options_en as [string, string][])
-        : undefined;
-      let extra: StructuredOptions = {};
+    // Ponecháme výhradně kurátorované otázky ze Studia (strukturované JSON options s mode a navázanou kartou)
+    const structuredRows = (data as RawDbQuestion[]).filter(
+      (q) =>
+        Boolean(q.options) &&
+        !Array.isArray(q.options) &&
+        typeof q.options === "object" &&
+        Boolean((q.options as StructuredOptions).mode) &&
+        Boolean(q.card_id)
+    );
 
-      if (Array.isArray(q.options)) {
-        opts = q.options as [string, string][];
-      } else if (q.options && typeof q.options === "object") {
-        extra = q.options as StructuredOptions;
-        if (Array.isArray(extra.choices)) opts = extra.choices;
-        if (Array.isArray(extra.choices_en)) optsEn = extra.choices_en;
-      }
+    const seenKeys = new Set<string>();
+    const dbQuestions: QuestionData[] = [];
+
+    for (const q of structuredRows) {
+      const extra = (q.options as StructuredOptions) || {};
+      const opts = Array.isArray(extra.choices) ? extra.choices : [];
+      const optsEn = Array.isArray(extra.choices_en)
+        ? extra.choices_en
+        : Array.isArray(q.options_en)
+          ? (q.options_en as [string, string][])
+          : undefined;
 
       const kind = (q.game_kind === "paleo" || q.game_kind === "cipher" ? q.game_kind : "mood") as GameKind;
       const resolvedHighlights = extra.highlight_regions || q.highlight_regions || undefined;
@@ -281,7 +288,20 @@ export async function fetchLiveQuestions(
         (resolvedHighlights || resolvedTarget ? "transcription" : kind === "paleo" ? "script" : kind)
       ) as QuestionData["mode"];
 
-      return {
+      if (resolvedMode === "transcription" && (!resolvedTarget || !resolvedHighlights?.length)) {
+        continue;
+      }
+
+      const dedupeKey = `${resolvedMode}::${(q.quote || "").trim().toLowerCase()}`;
+      if (seenKeys.has(dedupeKey)) continue;
+      seenKeys.add(dedupeKey);
+
+      let csExplanation = extra.explanation || q.explanation || undefined;
+      if (csExplanation === "The scribe complains of physical fatigue caused by his work, specifically of weakened or dimmed eyesight.") {
+        csExplanation = "Písař si stěžuje na tělesnou únavu ze své práce, konkrétně na zesláblý či zakalený zrak.";
+      }
+
+      dbQuestions.push({
         id: q.id,
         card_id: q.card_id || undefined,
         game_kind: kind,
@@ -296,7 +316,7 @@ export async function fetchLiveQuestions(
         options: opts,
         options_en: optsEn,
         correct_index: Number(q.correct_index) || 0,
-        explanation: extra.explanation || q.explanation || undefined,
+        explanation: csExplanation,
         explanation_en: extra.explanation_en || q.explanation_en || undefined,
         hint: extra.hint || q.hint || undefined,
         hint_en: extra.hint_en || q.hint_en || undefined,
@@ -305,8 +325,8 @@ export async function fetchLiveQuestions(
         highlight_regions: resolvedHighlights,
         target_transcription: resolvedTarget,
         accepted_variants: extra.accepted_variants || q.accepted_variants || undefined,
-      };
-    });
+      });
+    }
 
     const missingCardIds = Array.from(
       new Set(
@@ -338,13 +358,18 @@ export async function fetchLiveQuestions(
       }
     }
 
-    const existingKeys = new Set(dbQuestions.map((q) => q.id || q.title));
-    const merged = [
-      ...dbQuestions,
-      ...DEFAULT_QUESTIONS.filter((dq) => !existingKeys.has(dq.id || dq.title)),
-    ];
+    const hasMood = dbQuestions.some((q) => q.game_kind === "mood" || q.mode === "mood");
+    const hasCipher = dbQuestions.some(
+      (q) => q.game_kind === "cipher" || q.mode === "cipher" || q.mode === "script"
+    );
 
-    return { questions: merged, extraCards };
+    const fallbackExtras = DEFAULT_QUESTIONS.filter((dq) => {
+      if (dq.game_kind === "mood" && !hasMood) return true;
+      if (dq.game_kind === "cipher" && !hasCipher) return true;
+      return false;
+    });
+
+    return { questions: [...dbQuestions, ...fallbackExtras], extraCards };
   } catch {
     return { questions: DEFAULT_QUESTIONS, extraCards: [] };
   }

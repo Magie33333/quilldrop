@@ -144,7 +144,7 @@ body.qv5-active {
 .q5-logo {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 0px;
   user-select: none;
 }
 
@@ -169,6 +169,8 @@ body.qv5-active {
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 0.95;
+  margin-left: -4px;
+  padding-top: 2px;
 }
 
 .q5-logo-lapis { color: #214585; }
@@ -185,7 +187,7 @@ body.qv5-active {
 }
 
 .q5-logo.is-compact {
-  gap: 4px;
+  gap: 0px;
 }
 .q5-logo.is-compact .q5-logo-initial {
   width: 30px;
@@ -193,6 +195,8 @@ body.qv5-active {
 }
 .q5-logo.is-compact .q5-logo-wordmark {
   font-size: 20px;
+  margin-left: -2.5px;
+  padding-top: 1px;
 }
 
 .q5-side-nav {
@@ -302,7 +306,7 @@ body.qv5-active {
     gap: 6px;
   }
   .q5-logo.is-compact {
-    gap: 2px;
+    gap: 0px;
   }
   .q5-logo.is-compact .q5-logo-initial {
     width: 24px;
@@ -310,6 +314,7 @@ body.qv5-active {
   }
   .q5-logo.is-compact .q5-logo-wordmark {
     font-size: 15.5px;
+    margin-left: -2px;
   }
   .q5-hud-pills {
     gap: 4px;
@@ -1684,9 +1689,45 @@ body.qv5-active {
   border-radius: 18px;
   overflow: hidden;
   border: 2px solid var(--q5-border-strong);
-  background: #DFCEB0;
+  background: #231810;
   touch-action: none;
   user-select: none;
+}
+
+.q5-loupe-stage-locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.q5-loupe-transform-plane {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+.q5-loupe-img-box {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.q5-loupe-img-box img {
+  max-height: 274px;
+  max-width: min(640px, 86vw);
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+.q5-script-scan-frame {
+  width: 100%;
+  height: 195px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--q5-border-strong);
+  background: #DFCEB0;
 }
 
 .q5-loupe-badge {
@@ -2453,13 +2494,10 @@ body.qv5-active {
   to { transform: rotate(360deg); }
 }
 
-/* ---------------- ATLAS MAPA (KONTRASTNÍ SEPIOVÉ PŘEPISY) ---------------- */
+/* ---------------- ATLAS MAPA (PERGAMENOVÝ PORTOLAN) ---------------- */
 .q5-map-frame {
-  --brown: #4E2F12;
-  --gold-text: #2B1D12;
-  --ink: #2B1D12;
-  --muted-ink: #634B35;
-  height: 360px;
+  position: relative;
+  height: 390px;
   border-radius: 22px;
   overflow: hidden;
   border: 2px solid var(--q5-border-strong);
@@ -2468,22 +2506,95 @@ body.qv5-active {
 }
 
 @media (min-width: 960px) {
-  .q5-map-frame { height: 470px; }
+  .q5-map-frame { height: 500px; }
 }
 
-.q5-map-frame .map-cartouche,
-.q5-map-frame .map-cartouche span,
-.q5-map-frame .map-cartouche small,
-.q5-map-frame .real-map-status,
-.q5-map-frame .real-map-status strong,
-.q5-map-frame .real-map-controls button {
-  color: #2B1D12 !important;
-  border-color: #B69564 !important;
+.q5-portolan-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  touch-action: none;
 }
 
-.q5-map-frame .real-map-status .status-country,
-.q5-map-frame .real-map-status small {
-  color: #5E4630 !important;
+.q5-portolan-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.q5-portolan-svg:active {
+  cursor: grabbing;
+}
+
+.q5-atlas-cartouche {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(252, 247, 237, 0.92);
+  border: 1.5px solid var(--q5-border-strong);
+  box-shadow: 0 3px 10px rgba(43, 29, 18, 0.12);
+  pointer-events: none;
+}
+
+.q5-atlas-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: calc(100% - 220px);
+}
+
+.q5-atlas-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--q5-border-strong);
+  background: rgba(252, 247, 237, 0.95);
+  color: var(--ink-1);
+  font-family: var(--font-v5-display), sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(43, 29, 18, 0.12);
+}
+
+.q5-atlas-ctrl-btn:hover {
+  background: #FFF9EE;
+  border-color: var(--q5-gold);
+}
+
+.q5-atlas-status {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(252, 247, 237, 0.94);
+  border: 1.5px solid var(--q5-border-strong);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-1);
+  box-shadow: 0 3px 10px rgba(43, 29, 18, 0.12);
+  pointer-events: none;
 }
 
 .q5-atlas-cards-row {

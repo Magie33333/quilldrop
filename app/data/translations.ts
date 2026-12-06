@@ -373,41 +373,122 @@ export function getCardScribe(scribe?: string, lang: Language = "cs"): string {
 
 export function getCardPlace(place?: string, lang: Language = "cs"): string {
   if (!place) return lang === "en" ? "Unknown place" : "Neznámé místo";
-  const lower = place.trim().toLowerCase();
+  const trimmed = place.trim();
+  const norm = trimmed
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[[\]]/g, "")
+    .trim();
+
   if (
-    lower === "unknown place" ||
-    lower === "neznámé místo" ||
-    lower === "unknown" ||
-    lower === "neznámé" ||
-    lower === "unknown scriptorium"
+    !norm ||
+    norm === "unknown" ||
+    norm === "unknown place" ||
+    norm === "unknown scriptorium" ||
+    norm === "neznamy" ||
+    norm === "neznama" ||
+    norm === "neznamo" ||
+    norm === "nezname" ||
+    norm === "nezname misto"
   ) {
     return lang === "en" ? "Unknown place" : "Neznámé místo";
   }
 
-  if (lang === "en") {
-    if (lower === "praha" || lower === "v praze") return "Prague";
-    if (lower === "pražský hrad" || lower === "na pražském hradě") return "Prague Castle";
-    if (lower === "vídeň" || lower === "ve vídni") return "Vienna";
-    if (lower === "lipsko" || lower === "v lipsku") return "Leipzig";
-    if (lower === "norimberk" || lower === "v norimberku") return "Nuremberg";
-    if (lower === "kostnice" || lower === "v kostnici") return "Constance";
-    if (lower === "vratislav" || lower === "ve vratislavi") return "Wrocław";
-    if (lower === "krakov" || lower === "v krakově") return "Kraków";
-    if (lower === "ostřihom" || lower === "v ostřihomi") return "Esztergom";
-    if (lower === "florencie" || lower === "ve florencii") return "Florence";
-    if (lower === "žitava" || lower === "v žitavě") return "Zittau";
-  } else {
-    if (lower === "prague") return "Praha";
-    if (lower === "prague castle") return "Pražský hrad";
-    if (lower === "vienna") return "Vídeň";
-    if (lower === "leipzig") return "Lipsko";
-    if (lower === "nuremberg") return "Norimberk";
-    if (lower === "constance") return "Kostnice";
-    if (lower === "wrocław" || lower === "wroclaw" || lower === "breslau") return "Vratislav";
-    if (lower === "kraków" || lower === "krakow" || lower === "cracow") return "Krakov";
-    if (lower === "esztergom") return "Ostřihom";
-    if (lower === "florence") return "Florencie";
-    if (lower === "zittau") return "Žitava";
+  // Široké zemské a neurčité lokality
+  if (norm === "czechia or german speaking") {
+    return lang === "en" ? "Bohemia or German lands" : "České země či německá oblast";
   }
-  return place;
+  if (norm === "czechia?" || norm === "bohemia?") {
+    return lang === "en" ? "Bohemia (probable)" : "Čechy (pravděpodobně)";
+  }
+  if (norm === "czechia" || norm === "bohemia") {
+    return lang === "en" ? "Bohemia" : "Čechy";
+  }
+  if (norm === "moravia") {
+    return lang === "en" ? "Moravia" : "Morava";
+  }
+  if (norm === "central europe") {
+    return lang === "en" ? "Central Europe" : "Střední Evropa";
+  }
+  if (norm === "german speaking" || norm === "germany") {
+    return lang === "en" ? "German lands" : "Německé země";
+  }
+  if (norm === "austria") {
+    return lang === "en" ? "Austria" : "Rakousko";
+  }
+  if (norm === "italy?") {
+    return lang === "en" ? "Italy (probable)" : "Itálie (pravděpodobně)";
+  }
+  if (norm === "italy") {
+    return lang === "en" ? "Italy" : "Itálie";
+  }
+
+  // Konkrétní města a kláštery
+  if (norm === "czechia (praha?)") {
+    return lang === "en" ? "Prague (probable)" : "Praha (pravděpodobně)";
+  }
+  if (norm === "praha + czechia" || norm === "czechia + praha" || norm === "praha" || norm === "prague" || norm === "v praze") {
+    return lang === "en" ? "Prague" : "Praha";
+  }
+  if (norm === "prague castle" || norm === "prazsky hrad" || norm === "na prazskem hrade") {
+    return lang === "en" ? "Prague Castle" : "Pražský hrad";
+  }
+  if (norm.includes("collegium omnium sanctorum")) {
+    return lang === "en" ? "Prague · All Saints College" : "Praha · Kolej Všech svatých";
+  }
+  if (norm.includes("nazaretska kolej")) {
+    return lang === "en" ? "Prague · Nazareth College" : "Praha · Nazaretská kolej";
+  }
+  if (norm.includes("collegium reginae") || norm.includes("jadwiga")) {
+    return lang === "en" ? "Prague · Queen Hedwig's College" : "Praha · Kolej královny Hedviky";
+  }
+  if (norm.includes("vyssi brod")) {
+    return lang === "en" ? "Vyšší Brod Monastery" : "Vyšší Brod (klášter)";
+  }
+  if (norm.includes("eliska rejcka") || norm.startsWith("brno")) {
+    return lang === "en" ? "Brno" : "Brno";
+  }
+  if (norm.includes("straznice")) {
+    return lang === "en" ? "Strážnice Castle" : "Hrad Strážnice";
+  }
+  if (norm.includes("bechyne")) {
+    return lang === "en" ? "Bechyně (probable)" : "Bechyně (pravděpodobně)";
+  }
+  if (norm.includes("trebon")) {
+    return lang === "en" ? "Třeboň" : "Třeboň";
+  }
+  if (norm.includes("melnik")) {
+    return lang === "en" ? "Mělník (Chapter School)" : "Mělník (městská škola)";
+  }
+  if (norm.includes("ostrov")) {
+    return lang === "en" ? "Ostrov (Schlackenwerth)" : "Ostrov nad Ohří";
+  }
+  if (norm.includes("senov")) {
+    return lang === "en" ? "Šenov near Nový Jičín" : "Šenov u Nového Jičína";
+  }
+  if (norm === "olomouc") return "Olomouc";
+  if (norm === "plzen") return lang === "en" ? "Pilsen (Plzeň)" : "Plzeň";
+  if (norm === "caslav") return "Čáslav";
+  if (norm === "kazimierz") return lang === "en" ? "Kraków · Kazimierz" : "Krakov · Kazimierz";
+  if (norm === "krakow" || norm === "cracow") return lang === "en" ? "Kraków" : "Krakov";
+  if (norm === "wroclaw" || norm === "breslau" || norm === "vratislav") return lang === "en" ? "Wrocław" : "Vratislav";
+  if (norm === "zittau" || norm === "zitava") return lang === "en" ? "Zittau" : "Žitava";
+  if (norm.includes("oybin")) return lang === "en" ? "Oybin (Upper Lusatia)" : "Oybin (Horní Lužice)";
+  if (norm === "pirna") return "Pirna";
+  if (norm === "magdeburg") return "Magdeburg";
+  if (norm === "konstanz" || norm === "kostnice") return lang === "en" ? "Constance" : "Kostnice";
+  if (norm === "leutershausen") return "Leutershausen";
+  if (norm === "neuwenrode?") return lang === "en" ? "Neuwenrode (probable)" : "Neuwenrode (pravděpodobně)";
+  if (norm === "wien" || norm === "vienna" || norm === "viden" || norm === "ve vidni") return lang === "en" ? "Vienna" : "Vídeň";
+  if (norm.includes("waldhausen")) return lang === "en" ? "Waldhausen Monastery" : "Klášter Waldhausen";
+  if (norm.includes("wilhering")) return lang === "en" ? "Wilhering Monastery" : "Klášter Wilhering";
+  if (norm === "firenze" || norm === "florence" || norm === "florencie") return lang === "en" ? "Florence" : "Florencie";
+  if (norm === "bologna") return lang === "en" ? "Bologna" : "Boloňa";
+  if (norm.includes("esztergom")) return lang === "en" ? "Esztergom / Oradea" : "Ostřihom / Velký Varadín";
+  if (norm.includes("toulouse")) return lang === "en" ? "Toulouse (probable)" : "Toulouse (pravděpodobně)";
+  if (norm === "leipzig" || norm === "lipsko") return lang === "en" ? "Leipzig" : "Lipsko";
+  if (norm === "nuremberg" || norm === "norimberk") return lang === "en" ? "Nuremberg" : "Norimberk";
+
+  return trimmed;
 }

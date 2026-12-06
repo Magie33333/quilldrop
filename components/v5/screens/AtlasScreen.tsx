@@ -1,19 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, Landmark } from "lucide-react";
-import RealLeafletMap from "@/app/components/RealLeafletMap";
+import { Archive, BookOpen, Compass, Landmark } from "lucide-react";
 import {
   getPlaceCountry,
   getPlaceDescription,
   getPlaceName,
   getPlaceRegion,
   getPlaceRepository,
-  getScriptoriaWithCards,
+  getScriptoriaByMode,
+  type MapGroupingMode,
   type ScriptoriumPlace,
 } from "@/app/data/scriptoria";
-import { getCardTitle, type Language } from "@/app/data/translations";
+import { getCardPlace, getCardTitle, type Language } from "@/app/data/translations";
 import CardArt from "../CardArt";
+import ParchmentAtlasMap from "../ParchmentAtlasMap";
 import { rarityLabel, t, type Card } from "../model";
 
 export default function AtlasScreen({
@@ -29,9 +30,12 @@ export default function AtlasScreen({
   lang?: Language;
   onSelectCard: (card: Card) => void;
 }) {
-  const scriptoriaData = useMemo(
-    () => getScriptoriaWithCards(cards, collection),
-    [cards, collection]
+  const [mode, setMode] = useState<MapGroupingMode>("repository");
+  const [showAllCards, setShowAllCards] = useState(false);
+
+  const { entries: scriptoriaData, unlocalizedCount } = useMemo(
+    () => getScriptoriaByMode(cards, collection, mode),
+    [cards, collection, mode]
   );
 
   const [selectedId, setSelectedId] = useState<string>(
@@ -45,20 +49,70 @@ export default function AtlasScreen({
 
   const handleSelectPlace = (place: ScriptoriumPlace) => {
     setSelectedId(place.id);
+    setShowAllCards(false);
   };
+
+  const handleModeChange = (nextMode: MapGroupingMode) => {
+    setMode(nextMode);
+    setShowAllCards(false);
+  };
+
+  const displayedCards = showAllCards
+    ? activeEntry?.cards || []
+    : (activeEntry?.cards || []).slice(0, 12);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* HLAVIČKA ATLASU */}
       <section className="q5-card-surface" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <h1 className="q5-h1">{t(lang, "Mapa skriptorií", "Scriptoria Map")}</h1>
-          <span className="q5-pill emerald">
-            {discoveredPlaces} / {scriptoriaData.length} {t(lang, "míst objeveno", "sites discovered")}
-          </span>
+          <div>
+            <h1 className="q5-h1">{t(lang, "Mapa skriptorií a archivů", "Scriptoria & Archives Map")}</h1>
+            <p style={{ margin: "3px 0 0", fontSize: 13, color: "var(--ink-2)" }}>
+              {mode === "repository"
+                ? t(lang, "Kde jsou dochované rukopisy fyzicky uloženy dnes.", "Where the surviving manuscripts are preserved today.")
+                : t(lang, "Kde jednotlivé rukopisy historicky vznikly (pouze prokázané lokality).", "Where manuscripts were written (documented localities only).")}
+            </p>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span className="q5-pill emerald">
+              {discoveredPlaces} / {scriptoriaData.length} {t(lang, "objeveno", "discovered")}
+            </span>
+          </div>
         </div>
 
-        {/* RYCHLÉ CHIPS MĚST */}
+        {/* PŘEPÍNAČ REŽIMU MAPY: DNEŠNÍ ULOŽENÍ vs MÍSTO VZNIKU */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+          <div className="q5-desk-segmented" style={{ maxWidth: 440 }}>
+            <button
+              type="button"
+              className={`q5-seg-btn ${mode === "repository" ? "active" : ""}`}
+              onClick={() => handleModeChange("repository")}
+            >
+              <Archive size={14} /> {t(lang, "Dnešní uložení", "Current Archive")}
+            </button>
+            <button
+              type="button"
+              className={`q5-seg-btn ${mode === "origin" ? "active" : ""}`}
+              onClick={() => handleModeChange("origin")}
+            >
+              <Compass size={14} /> {t(lang, "Místo vzniku", "Medieval Origin")}
+            </button>
+          </div>
+
+          {mode === "origin" && unlocalizedCount > 0 && (
+            <span className="q5-pill" style={{ fontSize: 11.5 }}>
+              {t(
+                lang,
+                `${unlocalizedCount} rukopisů má pouze obecné nebo neznámé místo vzniku`,
+                `${unlocalizedCount} manuscripts have only broad/unknown provenance`
+              )}
+            </span>
+          )}
+        </div>
+
+        {/* RYCHLÉ CHIPS LOKALIT */}
         <div className="q5-chip-scroller">
           {scriptoriaData.map((item) => {
             const isSelected = activeEntry?.place.id === item.place.id;
@@ -69,7 +123,7 @@ export default function AtlasScreen({
                 className={`q5-chip ${isSelected ? "active" : ""}`}
                 onClick={() => handleSelectPlace(item.place)}
               >
-                <span>{getPlaceName(item.place, lang)}</span>
+                <span>{getPlaceName(item.place, lang).split(" (")[0]}</span>
                 <span style={{ opacity: 0.72, fontSize: 11 }}>
                   {item.owned.length}/{item.cards.length}
                 </span>
@@ -79,17 +133,17 @@ export default function AtlasScreen({
         </div>
       </section>
 
-      {/* INTERAKTIVNÍ LEAFLET MAPA S OPRAVENÝM SEPIOVÝM KONTRASTEM */}
+      {/* VLASTNÍ PERGAMENOVÝ VEKTOROVÝ ATLAS */}
       <div className="q5-map-frame">
-        <RealLeafletMap
-          scriptoria={scriptoriaData}
+        <ParchmentAtlasMap
+          entries={scriptoriaData}
           selectedPlace={activeEntry?.place || null}
           onSelectPlace={handleSelectPlace}
           lang={lang}
         />
       </div>
 
-      {/* DETAIL VYBRANÉHO SKRIPTORIA A JEHO KARTY */}
+      {/* DETAIL VYBRANÉ LOKALITY A JEJÍ KARTY */}
       {activeEntry && (
         <section className="q5-card-surface" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -118,15 +172,27 @@ export default function AtlasScreen({
           <div className="q5-hint-box" style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Landmark size={16} color="var(--gold-dark)" style={{ flexShrink: 0 }} />
             <span>
-              <strong>{t(lang, "Dnešní uložení:", "Modern repository:")}</strong>{" "}
+              <strong>{t(lang, "Instituce / uložení:", "Repository:")}</strong>{" "}
               {getPlaceRepository(activeEntry.place, lang)}
             </span>
           </div>
 
-          {/* SEZNAM KARET Z TOHOTO MÍSTA */}
           <div>
-            <div className="q5-kicker" style={{ marginBottom: 8 }}>
-              <BookOpen size={12} /> {t(lang, "Dochované kolofony z tohoto místa", "Colophons from this location")}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+              <span className="q5-kicker">
+                <BookOpen size={12} /> {t(lang, "Dochované kolofony", "Colophons here")} ({activeEntry.cards.length})
+              </span>
+              {activeEntry.cards.length > 12 && (
+                <button
+                  type="button"
+                  className="q5-btn q5-btn-ghost q5-btn-sm"
+                  onClick={() => setShowAllCards((v) => !v)}
+                >
+                  {showAllCards
+                    ? t(lang, "Zobrazit méně", "Show fewer")
+                    : t(lang, `Zobrazit vše (${activeEntry.cards.length})`, `Show all (${activeEntry.cards.length})`)}
+                </button>
+              )}
             </div>
 
             {activeEntry.cards.length === 0 ? (
@@ -135,7 +201,7 @@ export default function AtlasScreen({
               </p>
             ) : (
               <div className="q5-atlas-cards-row">
-                {activeEntry.cards.slice(0, 8).map((c) => {
+                {displayedCards.map((c) => {
                   const card = c as Card;
                   const owned = (collection[card.id] || 0) > 0;
                   return (
@@ -153,7 +219,12 @@ export default function AtlasScreen({
                           {owned ? getCardTitle(card, lang) : t(lang, "Neobjevený kolofon", "Undiscovered Colophon")}
                         </div>
                         <div style={{ fontSize: 11.5, color: "var(--ink-3)", fontWeight: 700 }}>
-                          {rarityLabel(card.rarity, lang)} · {card.year ? `A.D. ${card.year}` : `#${card.id}`}
+                          {rarityLabel(card.rarity, lang)} ·{" "}
+                          {mode === "repository"
+                            ? getCardPlace(card.place, lang)
+                            : card.year
+                              ? `A.D. ${card.year}`
+                              : `#${card.id}`}
                         </div>
                       </div>
                     </button>

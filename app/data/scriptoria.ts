@@ -286,7 +286,7 @@ export const SCRIPTORIA_PLACES: ScriptoriumPlace[] = [
     x: 39,
     y: 38,
     icon: "🏰",
-    matchKeywords: ["nürnberg", "nurnberg", "norimberk", "german speaking", "aleman"],
+    matchKeywords: ["nürnberg", "nurnberg", "norimberk", "leutershausen"],
   },
   {
     id: "erfurt",
@@ -326,7 +326,7 @@ export const SCRIPTORIA_PLACES: ScriptoriumPlace[] = [
     x: 31,
     y: 54,
     icon: "🕯️",
-    matchKeywords: ["konstanz", "kostnice", "leutershausen"],
+    matchKeywords: ["konstanz", "kostnice"],
   },
   {
     id: "viden",
@@ -406,7 +406,7 @@ export const SCRIPTORIA_PLACES: ScriptoriumPlace[] = [
     x: 42,
     y: 80,
     icon: "🎓",
-    matchKeywords: ["bologna", "bononia", "ital"],
+    matchKeywords: ["bologna", "bononia"],
   },
   {
     id: "firenze",
@@ -888,6 +888,66 @@ export const SCRIPTORIA_PLACES: ScriptoriumPlace[] = [
     icon: "🏰",
     matchKeywords: ["magdeburg"],
   },
+  {
+    id: "wilhering",
+    name: "Klášter Wilhering",
+    name_en: "Wilhering Abbey",
+    region: "Horní Rakousy u Lince",
+    region_en: "Upper Austria near Linz",
+    country: "Rakousko",
+    country_en: "Austria",
+    modernRepository: "Zemský archiv v Opavě / Klášterní knihovna Wilhering",
+    modernRepository_en: "Opava Land Archive / Wilhering Abbey Library",
+    description: "Cisterciácké opatství na břehu Dunaje založené roku 1146 s přímými kontakty na vyšebrodský a moravský okruh rukopisů.",
+    description_en: "Cistercian abbey on the Danube founded in 1146 with direct manuscript ties to Vyšší Brod and Moravia.",
+    lat: 48.3239,
+    lng: 14.1903,
+    zoom: 12,
+    x: 45,
+    y: 57,
+    icon: "⛪",
+    matchKeywords: ["wilhering"],
+  },
+  {
+    id: "waldhausen",
+    name: "Klášter Waldhausen",
+    name_en: "Waldhausen Monastery",
+    region: "Horní Rakousy (Mühlviertel)",
+    region_en: "Upper Austria (Mühlviertel)",
+    country: "Rakousko",
+    country_en: "Austria",
+    modernRepository: "Zemský archiv v Opavě / Österreichische Nationalbibliothek",
+    modernRepository_en: "Opava Land Archive / Austrian National Library",
+    description: "Klášter augustiniánských kanovníků v Horních Rakousích založený roku 1147, odkud pochází i kodexy uložené v olomoucké kapitule.",
+    description_en: "House of Augustinian Canons in Upper Austria founded in 1147, provenance of codices conserved in Olomouc.",
+    lat: 48.2442,
+    lng: 14.9486,
+    zoom: 12,
+    x: 49,
+    y: 57,
+    icon: "📜",
+    matchKeywords: ["waldhausen"],
+  },
+  {
+    id: "toulouse",
+    name: "Toulouse",
+    name_en: "Toulouse",
+    region: "Okcitánie (jižní Francie)",
+    region_en: "Occitania (Southern France)",
+    country: "Francie",
+    country_en: "France",
+    modernRepository: "Zemský archiv v Opavě – pobočka Olomouc",
+    modernRepository_en: "Opava Land Archive – Olomouc Branch",
+    description: "Významné jihofrancouzské univerzitní centrum práva a teologie, odkud putovaly právnické i scholastické kodexy do střední Evropy.",
+    description_en: "Major southern French university hub of canon law and theology whose codices traveled across Central Europe.",
+    lat: 43.6047,
+    lng: 1.4442,
+    zoom: 11,
+    x: 11,
+    y: 79,
+    icon: "⚜️",
+    matchKeywords: ["toulouse"],
+  },
 ];
 
 export function getPlaceName(place: ScriptoriumPlace, lang: "cs" | "en" = "cs"): string {
@@ -1001,24 +1061,96 @@ export function getScriptoriumForCard(card?: { place?: string; manuscript?: stri
   return SCRIPTORIA_PLACES.find((x) => x.id === "olomouc") || SCRIPTORIA_PLACES[0];
 }
 
-// Dynamické sestavení přehledu skriptorií podle reálně nahraných karet a stavu hráčovy sbírky
-export function getScriptoriaWithCards<T extends { id: string | number; place?: string; manuscript?: string }>(
-  cards: T[],
-  collection: Record<string | number, number>
-) {
-  // Seskupíme karty podle přiřazeného skriptoria
-  const map = new Map<string, { place: ScriptoriumPlace; cards: T[]; owned: T[] }>();
+export type MapGroupingMode = "repository" | "origin";
 
-  for (const place of SCRIPTORIA_PLACES) {
-    map.set(place.id, {
-      place,
-      cards: [],
-      owned: [],
-    });
+function isGenericOriginString(rawPlace?: string): boolean {
+  const norm = normalizeKeyword(rawPlace || "").replace(/[?[\]]/g, "").trim();
+  return (
+    !norm ||
+    norm.includes("unknown") ||
+    norm.includes("neznam") ||
+    norm === "czechia" ||
+    norm === "bohemia" ||
+    norm === "moravia" ||
+    norm === "central europe" ||
+    norm === "german speaking" ||
+    norm === "germany" ||
+    norm === "austria" ||
+    norm === "italy" ||
+    norm === "czechia or german speaking" ||
+    norm === "neuwenrode"
+  );
+}
+
+/**
+ * Určí moderní knihovnu či archiv, kde je rukopis dnes fyzicky uložen.
+ */
+export function getRepositoryPlaceForCard(card?: { place?: string; manuscript?: string } | null): ScriptoriumPlace {
+  if (!card) return SCRIPTORIA_PLACES[0];
+  const mNorm = normalizeKeyword(card.manuscript || "");
+  if (mNorm) {
+    if (mNorm.includes("mikulov") || mNorm.includes("dietrichstein")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "mikulov") || SCRIPTORIA_PLACES[0];
+    }
+    if (mNorm.includes("kynzvart") || mNorm.includes("koenigswart")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "kynzvart") || SCRIPTORIA_PLACES[0];
+    }
+    if (mNorm.includes("kungliga") || mNorm.includes("sverige") || mNorm.includes("stockholm")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "stockholm") || SCRIPTORIA_PLACES[0];
+    }
+    if (mNorm.includes("rajhrad")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "rajhrad") || SCRIPTORIA_PLACES[0];
+    }
+    if (mNorm.includes("vyssi brod")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "vyssi-brod") || SCRIPTORIA_PLACES[0];
+    }
+    if (mNorm.includes("brn")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "brno") || SCRIPTORIA_PLACES[0];
+    }
+    if (mNorm.includes("olomouc") || mNorm.includes("opav")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "olomouc") || SCRIPTORIA_PLACES[0];
+    }
+    if (mNorm.includes("narodni knihovna") || mNorm.includes("narodniho muzea") || mNorm.includes("praz") || mNorm.includes("praha")) {
+      return SCRIPTORIA_PLACES.find((x) => x.id === "praha") || SCRIPTORIA_PLACES[0];
+    }
   }
+  return getScriptoriumForCard(card);
+}
+
+/**
+ * Určí konkrétní historické místo sepsání rukopisu (pouze pokud je známo; obecné regiony vrací null).
+ */
+export function getOriginPlaceForCard(card?: { place?: string; manuscript?: string } | null): ScriptoriumPlace | null {
+  if (!card?.place || isGenericOriginString(card.place)) return null;
+  const pNorm = normalizeKeyword(card.place);
+  for (const place of SCRIPTORIA_PLACES) {
+    if (
+      place.matchKeywords.some((kw) => {
+        const kwNorm = normalizeKeyword(kw);
+        return pNorm.includes(kwNorm);
+      })
+    ) {
+      return place;
+    }
+  }
+  return null;
+}
+
+export function getScriptoriaByMode<T extends { id: string | number; place?: string; manuscript?: string }>(
+  cards: T[],
+  collection: Record<string | number, number>,
+  mode: MapGroupingMode
+): { entries: { place: ScriptoriumPlace; cards: T[]; owned: T[] }[]; unlocalizedCount: number } {
+  const map = new Map<string, { place: ScriptoriumPlace; cards: T[]; owned: T[] }>();
+  let unlocalizedCount = 0;
 
   for (const card of cards) {
-    const place = getScriptoriumForCard(card);
+    const place =
+      mode === "repository" ? getRepositoryPlaceForCard(card) : getOriginPlaceForCard(card);
+    if (!place) {
+      unlocalizedCount += 1;
+      continue;
+    }
     let entry = map.get(place.id);
     if (!entry) {
       entry = { place, cards: [], owned: [] };
@@ -1030,15 +1162,20 @@ export function getScriptoriaWithCards<T extends { id: string | number; place?: 
     }
   }
 
-  // Zobrazujeme pouze skriptoria, která mají alespoň 1 kartu v aktuální sadě
-  const results = Array.from(map.values()).filter((e) => e.cards.length > 0);
-
-  // Řadíme: Nejdříve skriptoria, kde hráč již NĚCO OBJEVIL (owned > 0), a teprve potom dosud neobjevená
-  results.sort((a, b) => {
+  const entries = Array.from(map.values()).sort((a, b) => {
     if (a.owned.length > 0 && b.owned.length === 0) return -1;
     if (a.owned.length === 0 && b.owned.length > 0) return 1;
-    return b.owned.length - a.owned.length;
+    if (b.owned.length !== a.owned.length) return b.owned.length - a.owned.length;
+    return b.cards.length - a.cards.length;
   });
 
-  return results;
+  return { entries, unlocalizedCount };
+}
+
+// Dynamické sestavení přehledu skriptorií podle reálně nahraných karet a stavu hráčovy sbírky
+export function getScriptoriaWithCards<T extends { id: string | number; place?: string; manuscript?: string }>(
+  cards: T[],
+  collection: Record<string | number, number>
+) {
+  return getScriptoriaByMode(cards, collection, "repository").entries;
 }

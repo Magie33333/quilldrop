@@ -7,7 +7,6 @@ import {
 } from "@/app/data/illuminations";
 import { DEFAULT_QUESTIONS, type QuestionData } from "@/app/data/questions.generated";
 import {
-  getCardPlace,
   getCardTranslation,
   type Language,
 } from "@/app/data/translations";
@@ -669,133 +668,28 @@ function shuffleArray<T>(arr: T[]): T[] {
   return copy;
 }
 
-function synthesizeCardQuestions(kind: "mood" | "cipher", cards: Card[], lang: Language): QuestionData[] {
-  const usable = cards.filter((c) => {
-    const tr = getCleanCardTranslation(c, lang);
-    const place = getCardPlace(c.place, lang);
-    return (
-      Boolean(c.quote) &&
-      c.quote.length >= 16 &&
-      c.quote.length <= 155 &&
-      Boolean(tr) &&
-      tr !== c.quote &&
-      Boolean(place) &&
-      !c.place.toLowerCase().includes("unknown")
-    );
-  });
-  const pool = shuffleArray(usable);
-  const out: QuestionData[] = [];
-
-  for (let idx = 0; idx < Math.min(4, pool.length); idx++) {
-    const target = pool[idx];
-    if (kind === "mood") {
-      const distractors = shuffleArray(pool.filter((c) => String(c.id) !== String(target.id))).slice(0, 2);
-      if (distractors.length < 2) continue;
-      const correctText = getCleanCardTranslation(target, lang);
-      const rawOptions: { text: string; isCorrect: boolean }[] = shuffleArray([
-        { text: correctText, isCorrect: true },
-        { text: getCleanCardTranslation(distractors[0], lang), isCorrect: false },
-        { text: getCleanCardTranslation(distractors[1], lang), isCorrect: false },
-      ]);
-      const badges = ["📜", "✒️", "🕯️"];
-      out.push({
-        id: `dyn-mood-${target.id}`,
-        card_id: String(target.id),
-        game_kind: "mood",
-        mode: "mood",
-        title: t(lang, "Smysl latinského kolofonu", "Meaning of the Latin Colophon"),
-        title_en: "Meaning of the Latin Colophon",
-        intro: t(
-          lang,
-          "Který český překlad věrně vystihuje tento dochovaný středověký kolofon?",
-          "Which English translation faithfully matches this authentic medieval colophon?"
-        ),
-        intro_en: "Which English translation faithfully matches this authentic medieval colophon?",
-        quote: target.quote,
-        options: rawOptions.map((o, i) => [badges[i % badges.length], o.text] as [string, string]),
-        correct_index: rawOptions.findIndex((o) => o.isCorrect),
-        explanation: t(
-          lang,
-          `Dochováno v rukopisu ${target.manuscript} (${target.year || "středověk"}).`,
-          `Preserved in manuscript ${target.manuscript} (${target.year || "medieval period"}).`
-        ),
-        hint: t(
-          lang,
-          `Písař tvořil v místě: ${getCardPlace(target.place, lang)}.`,
-          `The scribe worked in: ${getCardPlace(target.place, lang)}.`
-        ),
-        difficulty: "medium",
-      });
-    } else {
-      const correctPlace = getCardPlace(target.place, lang);
-      const distinctPlaces = Array.from(
-        new Set(
-          pool
-            .map((c) => getCardPlace(c.place, lang))
-            .filter((p) => p !== correctPlace && !p.toLowerCase().includes("nezn") && !p.toLowerCase().includes("unknown"))
-        )
-      );
-      const wrongPlaces = shuffleArray(distinctPlaces).slice(0, 2);
-      if (wrongPlaces.length < 2) continue;
-      const rawOptions = shuffleArray([
-        { text: correctPlace, isCorrect: true },
-        { text: wrongPlaces[0], isCorrect: false },
-        { text: wrongPlaces[1], isCorrect: false },
-      ]);
-      const badges = ["🏰", "⛪", "✒️"];
-      out.push({
-        id: `dyn-cipher-${target.id}`,
-        card_id: String(target.id),
-        game_kind: "cipher",
-        mode: "cipher",
-        title: t(lang, "Stopa k původu rukopisu", "Clue to the Manuscript's Origin"),
-        title_en: "Clue to the Manuscript's Origin",
-        intro: t(
-          lang,
-          `Ze kterého místa pochází tento záznam z roku ${target.year || "středověku"} (${target.manuscript})?`,
-          `Where did this ${target.year || "medieval"} colophon originate (${target.manuscript})?`
-        ),
-        intro_en: `Where did this ${target.year || "medieval"} colophon originate (${target.manuscript})?`,
-        quote: target.quote,
-        translation_cs: getCleanCardTranslation(target, "cs"),
-        translation_en: getCleanCardTranslation(target, "en"),
-        options: rawOptions.map((o, i) => [badges[i % badges.length], o.text] as [string, string]),
-        correct_index: rawOptions.findIndex((o) => o.isCorrect),
-        explanation: t(
-          lang,
-          `Tento rukopis pochází z oblasti ${correctPlace} a je dnes uložen v knihovně: ${target.manuscript}.`,
-          `This manuscript originated in ${correctPlace} and is today preserved in: ${target.manuscript}.`
-        ),
-        hint: t(
-          lang,
-          `Písař: ${target.scribe !== "Unknown scribe" ? target.scribe : "neznámý písař"} · Siglum: ${target.manuscript.split(",")[0]}.`,
-          `Scribe: ${target.scribe} · Repository: ${target.manuscript.split(",")[0]}.`
-        ),
-        difficulty: "medium",
-      });
-    }
-  }
-
-  return out;
-}
-
-function isCustomStudioQuestion(q: QuestionData): boolean {
-  const id = q.id || "";
-  return (
-    Boolean(id) &&
-    !id.startsWith("mood-") &&
-    !id.startsWith("cipher-") &&
-    !id.startsWith("paleo-") &&
-    !id.startsWith("script-") &&
-    !id.startsWith("dyn-")
-  );
+function shuffleQuestionChoices(q: QuestionData): QuestionData {
+  if (!q.options || q.options.length < 2) return q;
+  const indices = shuffleArray(q.options.map((_, idx) => idx));
+  const nextOptions = indices.map((i) => q.options[i]);
+  const nextOptionsEn =
+    q.options_en && q.options_en.length === q.options.length
+      ? indices.map((i) => q.options_en![i])
+      : q.options_en;
+  const nextCorrectIndex = Math.max(0, indices.indexOf(q.correct_index));
+  return {
+    ...q,
+    options: nextOptions,
+    options_en: nextOptionsEn,
+    correct_index: nextCorrectIndex,
+  };
 }
 
 export function buildQuestSession(
   kind: GameKind,
   cards: Card[],
   completedIds: string[],
-  lang: Language,
+  _lang: Language,
   liveQuestions: QuestionData[] = DEFAULT_QUESTIONS
 ): QuestionData[] {
   const questionBank = liveQuestions.length > 0 ? liveQuestions : DEFAULT_QUESTIONS;
@@ -805,47 +699,33 @@ export function buildQuestSession(
       (q) =>
         q.is_active !== false &&
         q.game_kind === "paleo" &&
-        (q.mode === "transcription" || Boolean(q.target_transcription) || Boolean(q.highlight_regions?.length))
+        (q.mode === "transcription" || Boolean(q.target_transcription)) &&
+        Boolean(q.highlight_regions?.length) &&
+        Boolean(q.card_id)
     );
     const unseen = paleoMatches.filter((q, idx) => !completedIds.includes(q.id || `paleo-${idx}`));
-    const unseenCustom = unseen.filter(isCustomStudioQuestion);
-    const pool = unseenCustom.length > 0 ? unseenCustom : unseen.length > 0 ? unseen : paleoMatches;
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
-    if (!chosen) return questionBank.slice(0, 1);
-
-    let mappedCardId = chosen.card_id;
-    if (!mappedCardId) {
-      if (chosen.id === "paleo-trans-1") mappedCardId = "67452";
-      else if (chosen.id === "paleo-trans-3") mappedCardId = "75396";
-      else mappedCardId = "67741";
-    }
-    return [{ ...chosen, card_id: mappedCardId }];
+    const pool = unseen.length > 0 ? unseen : paleoMatches;
+    const chosen = pool[Math.floor(Math.random() * Math.max(1, pool.length))];
+    if (!chosen) return [];
+    return [chosen];
   }
 
   const baseMatches = questionBank.filter((q) => {
-    if (q.is_active === false) return false;
+    if (q.is_active === false || !q.options?.length) return false;
     if (kind === "mood") return q.game_kind === "mood" || q.mode === "mood";
     return q.game_kind === "cipher" || q.mode === "cipher" || q.mode === "script" || q.mode === "century";
   });
 
-  const unseen = baseMatches.filter((q, idx) => !completedIds.includes(q.id || `${kind}-${idx}`));
-  const unseenCustom = shuffleArray(unseen.filter(isCustomStudioQuestion));
-  const unseenDefault = shuffleArray(unseen.filter((q) => !isCustomStudioQuestion(q)));
-  const seenBase = shuffleArray(baseMatches.filter((q, idx) => completedIds.includes(q.id || `${kind}-${idx}`)));
-  const synthetic = synthesizeCardQuestions(kind, cards, lang);
+  const validWithCard = baseMatches.filter(
+    (q) => !q.card_id || cards.some((c) => c.uuid === q.card_id || String(c.id) === String(q.card_id))
+  );
+  const candidatePool = validWithCard.length > 0 ? validWithCard : baseMatches;
 
-  const combined = [...unseenCustom, ...unseenDefault, ...synthetic, ...seenBase];
-  const unique: QuestionData[] = [];
-  const usedIds = new Set<string>();
-  for (const q of combined) {
-    const key = q.id || q.quote;
-    if (usedIds.has(key)) continue;
-    usedIds.add(key);
-    unique.push(q);
-    if (unique.length >= 3) break;
-  }
+  const unseen = candidatePool.filter((q, idx) => !completedIds.includes(q.id || `${kind}-${idx}`));
+  const pool = unseen.length > 0 ? unseen : candidatePool;
+  const chosen = pool[Math.floor(Math.random() * Math.max(1, pool.length))];
 
-  return unique.length > 0 ? unique : questionBank.slice(0, 3);
+  return chosen ? [shuffleQuestionChoices(chosen)] : [];
 }
 
 export function evaluateNewTrophies(
