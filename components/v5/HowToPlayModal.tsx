@@ -145,7 +145,7 @@ export default function HowToPlayModal({
               <Coins size={14} /> {t(lang, "Za co získáš zlaťáky", "How you earn gold coins")}
             </div>
             <ul>
-              <li>{t(lang, "Duplikáty v balíčcích: +15 až +180 podle vzácnosti", "Duplicate cards: +15 to +180 by rarity")}</li>
+              <li>{t(lang, "Prodej duplikátů ve Sbírce: +15 až +180 dle vzácnosti (nebo směna v Cechu)", "Sell extra duplicates in Collection: +15 to +180 by rarity (or trade in Guild)")}</li>
               <li>{t(lang, "Denní truhla (3 cíle): +50", "Daily chest (3 goals): +50")}</li>
               <li>{t(lang, "Denní kvíz (5 faktů): +45 + balíček", "Daily 5-fact quiz: +45 + bundle")}</li>
               <li>{t(lang, "Výzvy & lupa: +25 / +35 / +50 (trénink +10)", "Challenges & loupe: +25 / +35 / +50 (practice +10)")}</li>

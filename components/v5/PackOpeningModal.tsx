@@ -4,12 +4,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { ArrowRight, Coins, FastForward, Flame, PackageOpen, Sparkles, X } from "lucide-react";
-import { playCoinClink, playParchmentFlip, playSealCrack, playSoftClick, playTriumphFanfare } from "@/app/audio";
+import { ArrowLeftRight, ArrowRight, FastForward, Flame, PackageOpen, Sparkles, X } from "lucide-react";
+import { playParchmentFlip, playSealCrack, playSoftClick, playTriumphFanfare } from "@/app/audio";
 import { getCardTitle, type Language } from "@/app/data/translations";
 import type { PackQuality } from "@/app/levels";
 import CollectorCard from "./CollectorCard";
-import { formatCoinsLabel, RewardStrip } from "./RewardPills";
+import { RewardStrip } from "./RewardPills";
 import WaxSealQ from "./WaxSealQ";
 import {
   czPlural,
@@ -234,8 +234,8 @@ function TableFlipCard3D({
                 ✦ {t(lang, "Nová", "New")}
               </span>
             ) : (
-              <span className="q5-pill gold q5-slot-mini-pill">
-                +{slot.refundCoins} 🪙
+              <span className="q5-pill lapis q5-slot-mini-pill">
+                <ArrowLeftRight size={11} /> {t(lang, "Duplikát · ke směně", "Duplicate · tradable")}
               </span>
             )}
           </motion.div>
@@ -418,9 +418,6 @@ export default function PackOpeningModal({
         setLastRevealedIdx(idx);
         setFlashKey((k) => k + 1);
         playTriumphFanfare(targetSlot.card.rarity);
-        if (targetSlot.refundCoins > 0) {
-          playCoinClink();
-        }
         fireCardConfetti(targetSlot.card.rarity, origin);
       }, delayMs);
 
@@ -481,7 +478,7 @@ export default function PackOpeningModal({
   const packMeta = PACK_META[quality];
   const bundleImgSrc = BUNDLE_ART_SRC[quality];
   const newCount = displaySlots.filter((s) => s.isNew).length;
-  const totalDupCoins = displaySlots.reduce((sum, s) => sum + s.refundCoins, 0);
+  const dupCount = displaySlots.length - newCount;
   const lastRevealedSlot = lastRevealedIdx !== null ? displaySlots[lastRevealedIdx] : null;
   const lastTranslation = lastRevealedSlot ? getCleanCardTranslation(lastRevealedSlot.card, lang) : "";
 
@@ -710,15 +707,27 @@ export default function PackOpeningModal({
               >
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
                   <p style={{ margin: 0, fontSize: 14, color: "#FFF4D4", fontWeight: 800 }}>
-                    {t(
-                      lang,
-                      `Uloženo do sbírky · ${newCount} ${czPlural(newCount, "nová karta", "nové karty", "nových karet")}`,
-                      `Saved to Collection · ${newCount} new`
-                    )}
+                    {dupCount > 0
+                      ? t(
+                          lang,
+                          `Uloženo do sbírky · ${newCount} ${czPlural(newCount, "nová", "nové", "nových")} · ${dupCount} ${czPlural(dupCount, "duplikát ke směně", "duplikáty ke směně", "duplikátů ke směně")}`,
+                          `Saved to Collection · ${newCount} new · ${dupCount} tradable ${dupCount === 1 ? "duplicate" : "duplicates"}`
+                        )
+                      : t(
+                          lang,
+                          `Uloženo do sbírky · ${newCount} ${czPlural(newCount, "nová karta", "nové karty", "nových karet")}`,
+                          `Saved to Collection · ${newCount} new`
+                        )}
                   </p>
-                  <RewardStrip xp={25} coins={totalDupCoins} size="sm" tone="dark" lang={lang} />
+                  <RewardStrip xp={25} size="sm" tone="dark" lang={lang} />
                   <span style={{ fontSize: 12, color: "#E2D1B3", fontWeight: 600 }}>
-                    {t(lang, "Klepnutím na libovolnou kartu otevřeš její detail a 10× lupu", "Tap any card to inspect its folio & 10× loupe")}
+                    {dupCount > 0
+                      ? t(
+                          lang,
+                          "Duplikáty můžeš vyměnit v Cechu nebo prodat za zlaťáky ve Sbírce.",
+                          "Trade duplicates in the Guild or sell extras for coins in Collection."
+                        )
+                      : t(lang, "Klepnutím na libovolnou kartu otevřeš její detail a 10× lupu", "Tap any card to inspect its folio & 10× loupe")}
                   </span>
                 </div>
 
@@ -782,8 +791,8 @@ export default function PackOpeningModal({
                     {lastRevealedSlot.isNew ? (
                       <span className="q5-pill emerald">✦ {t(lang, "Nová", "New")}</span>
                     ) : (
-                      <span className="q5-pill gold">
-                        <Coins size={13} /> {formatCoinsLabel(lastRevealedSlot.refundCoins, lang, true)}
+                      <span className="q5-pill lapis">
+                        <ArrowLeftRight size={12} /> {t(lang, "Duplikát · ke směně či prodeji", "Duplicate · trade or sell")}
                       </span>
                     )}
                   </div>

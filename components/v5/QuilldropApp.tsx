@@ -42,6 +42,7 @@ import {
 } from "@/app/data/illuminations";
 import { DEFAULT_QUESTIONS, type QuestionData } from "@/app/data/questions.generated";
 import { getScriptoriumForCard } from "@/app/data/scriptoria";
+import { getCardTitle } from "@/app/data/translations";
 import {
   DEFAULT_TROPHIES,
   DEFAULT_TROPHY_CATEGORIES,
@@ -92,9 +93,13 @@ import {
   createEmptyPlayerState,
   createGuestState,
   evaluateNewTrophies,
+  getCardSellValue,
+  getExtraDuplicatesSummary,
   getLocalIsoDate,
+  getOwnedCardCount,
   mapGeneratedCards,
   PACK_META,
+  resolveCollectionKey,
   rollPackCards,
   STATIONER_UTILITIES,
   t,
@@ -651,16 +656,15 @@ export default function QuilldropApp() {
     if (committedSessionIdRef.current === sessionId) return;
     committedSessionIdRef.current = sessionId;
 
-    const dupCoinsTotal = slots.reduce((s, x) => s + x.refundCoins, 0);
     const newCardsCount = slots.filter((s) => s.isNew).length;
+    const dupCount = slots.filter((s) => !s.isNew).length;
 
     commitStateWithTrophies(
       (prev) => {
         const nextCollection = { ...prev.collection };
-        let dupCoins = 0;
         for (const s of slots) {
-          nextCollection[s.card.id] = (nextCollection[s.card.id] || 0) + 1;
-          dupCoins += s.refundCoins;
+          const key = resolveCollectionKey(nextCollection, s.card);
+          nextCollection[key] = (nextCollection[key] || 0) + 1;
         }
         const nextBonus = [...prev.bonusPacks];
         let nextDaily = prev.dailyPacksLeft;
@@ -675,7 +679,6 @@ export default function QuilldropApp() {
           ...prev,
           packsOpened: prev.packsOpened + 1,
           xp: prev.xp + 25,
-          coins: prev.coins + dupCoins,
           dailyPacksLeft: nextDaily,
           bonusPacks: nextBonus,
           collection: nextCollection,
@@ -688,9 +691,110 @@ export default function QuilldropApp() {
       {
         title: t(lang, "Balíček rozpečetěn!", "Bundle Unsealed!"),
         subtitle:
-          dupCoinsTotal > 0
-            ? t(lang, `${newCardsCount} nových karet · duplikáty proměněny na zlaťáky`, `${newCardsCount} new cards · duplicates turned into coins`)
+          dupCount > 0
+            ? t(
+                lang,
+                `${newCardsCount} nových · ${dupCount} duplikátů do sbírky (ke směně či prodeji)`,
+                `${newCardsCount} new · ${dupCount} duplicates kept (trade or sell)`
+              )
             : t(lang, `${newCardsCount} nových kolofonů do sbírky`, `${newCardsCount} new colophons added`),
+        tone: "gold",
+      }
+    );
+  };
+
+  const handleSellDuplicateCard = (card: Card, quantity = 1) => {
+    const current = getOwnedCardCount(state.collection, card);
+    const maxSellable = Math.max(0, current - 1);
+    const qty = Math.min(Math.max(1, Math.floor(quantity)), maxSellable);
+    if (qty <= 0) return;
+
+    const unitPrice = getCardSellValue(card.rarity);
+    playCoinClink();
+    const cardTitle = getCardTitle(card, lang);
+
+    commitStateWithTrophies(
+      (prev) => {
+        const key = resolveCollectionKey(prev.collection, card);
+        const cur = prev.collection[key] || 0;
+        const safeQty = Math.min(qty, Math.max(0, cur - 1));
+        if (safeQty <= 0) return prev;
+        return {
+          ...prev,
+          coins: prev.coins + safeQty * unitPrice,
+          collection: {
+            ...prev.collection,
+            [key]: cur - safeQty,
+          },
+        };
+      },
+      undefined,
+      undefined,
+      true,
+      {
+        title: t(lang, "Duplikát prodán!", "Duplicate Sold!"),
+        subtitle: t(
+          lang,
+          `${qty}× ${cardTitle} · 1 kopie zůstává ve sbírce`,
+          `${qty}× ${cardTitle} · 1 copy kept in collection`
+        ),
+        tone: "gold",
+      }
+    );
+  };
+
+  const handleSellAllDuplicates = (targetCards?: Card[]) => {
+    const pool = targetCards && targetCards.length > 0 ? targetCards : allCards;
+    const summary = getExtraDuplicatesSummary(pool, state.collection);
+    if (summary.extraCopiesCount <= 0) return;
+
+    const confirmed = window.confirm(
+      t(
+        lang,
+        `Opravdu chceš prodat všech ${summary.extraCopiesCount} přebytečných duplikátů za +${summary.totalSellCoins} zlaťáků?\n\nOd každé karty ti zůstane 1 kopie ve sbírce. Prodané duplikáty už nepůjde vyměnit v Cechu.`,
+        `Sell all ${summary.extraCopiesCount} extra duplicates for +${summary.totalSellCoins} gold coins?\n\n1 copy of every card stays in your collection. Sold duplicates can no longer be traded in the Guild.`
+      )
+    );
+    if (!confirmed) return;
+
+    playCoinClink();
+    commitStateWithTrophies(
+      (prev) => {
+        const nextCollection = { ...prev.collection };
+        const seen = new Set<string>();
+        let earned = 0;
+
+        for (const c of pool) {
+          const dedupeKey = String(c.id);
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+
+          const key = resolveCollectionKey(nextCollection, c);
+          const cur = nextCollection[key] || 0;
+          const extra = Math.max(0, cur - 1);
+          if (extra > 0) {
+            nextCollection[key] = 1;
+            earned += extra * getCardSellValue(c.rarity);
+          }
+        }
+
+        if (earned <= 0) return prev;
+        return {
+          ...prev,
+          coins: prev.coins + earned,
+          collection: nextCollection,
+        };
+      },
+      undefined,
+      undefined,
+      true,
+      {
+        title: t(lang, "Duplikáty prodány!", "Duplicates Sold!"),
+        subtitle: t(
+          lang,
+          `${summary.extraCopiesCount} karet navíc proměněno na zlaťáky (1× z každé zůstalo)`,
+          `${summary.extraCopiesCount} extra copies sold (1× of each kept)`
+        ),
         tone: "gold",
       }
     );
@@ -1561,6 +1665,12 @@ export default function QuilldropApp() {
                   collection={state.collection}
                   lang={lang}
                   onSelectCard={handleInspectCard}
+                  onSellDuplicate={handleSellDuplicateCard}
+                  onSellAllDuplicates={handleSellAllDuplicates}
+                  onGoToGuild={() => {
+                    setGuildSubTab("league");
+                    switchTab("profile");
+                  }}
                 />
               )}
 
@@ -1752,11 +1862,17 @@ export default function QuilldropApp() {
         <CardDetailModal
           card={inspectedCard}
           lang={lang}
-          ownedCount={state.collection[inspectedCard.id] || 0}
+          ownedCount={getOwnedCardCount(state.collection, inspectedCard)}
           isMotto={
             String(state.mottoCardId) === String(inspectedCard.id) ||
             (inspectedCard.uuid !== undefined && String(state.mottoCardId) === String(inspectedCard.uuid))
           }
+          onSellDuplicate={handleSellDuplicateCard}
+          onGoToGuild={() => {
+            setInspectedCard(null);
+            setGuildSubTab("league");
+            switchTab("profile");
+          }}
           onSetMotto={(id) => {
             playSoftClick();
             setState((p) => {

@@ -1,10 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { ArrowLeftRight, Coins, Search } from "lucide-react";
 import { getCardPlace, getCardTitle, type Language } from "@/app/data/translations";
 import CollectorCard from "../CollectorCard";
-import { RARITY_ORDER, rarityLabel, t, type Card, type Rarity } from "../model";
+import { RewardBadge } from "../RewardPills";
+import {
+  czPlural,
+  getExtraDuplicatesSummary,
+  getOwnedCardCount,
+  RARITY_ORDER,
+  rarityLabel,
+  t,
+  type Card,
+  type Rarity,
+} from "../model";
 
 type OwnershipFilter = "all" | "owned" | "missing" | "duplicates";
 type EraFilter = "all" | "early" | "hus" | "late" | "modern";
@@ -18,11 +28,17 @@ export default function CodexScreen({
   collection,
   lang = "cs",
   onSelectCard,
+  onSellDuplicate,
+  onSellAllDuplicates,
+  onGoToGuild,
 }: {
   cards: Card[];
   collection: Record<string | number, number>;
   lang?: Language;
   onSelectCard: (card: Card) => void;
+  onSellDuplicate?: (card: Card, quantity: number) => void;
+  onSellAllDuplicates?: (targetCards?: Card[]) => void;
+  onGoToGuild?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
@@ -37,13 +53,18 @@ export default function CodexScreen({
         (c) =>
           c.status === "published" ||
           !c.status ||
-          (collection[c.id] || (c.uuid ? collection[c.uuid] : 0) || 0) > 0
+          getOwnedCardCount(collection, c) > 0
       ),
     [cards, collection]
   );
 
   const uniqueOwnedCount = useMemo(
-    () => visibleCards.filter((c) => (collection[c.id] || 0) > 0).length,
+    () => visibleCards.filter((c) => getOwnedCardCount(collection, c) > 0).length,
+    [visibleCards, collection]
+  );
+
+  const dupSummary = useMemo(
+    () => getExtraDuplicatesSummary(visibleCards, collection),
     [visibleCards, collection]
   );
 
@@ -58,7 +79,7 @@ export default function CodexScreen({
     };
     for (const c of visibleCards) {
       out[c.rarity].total += 1;
-      if ((collection[c.id] || 0) > 0) out[c.rarity].owned += 1;
+      if (getOwnedCardCount(collection, c) > 0) out[c.rarity].owned += 1;
     }
     return out;
   }, [visibleCards, collection]);
@@ -66,7 +87,7 @@ export default function CodexScreen({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = visibleCards.filter((c) => {
-      const cnt = collection[c.id] || 0;
+      const cnt = getOwnedCardCount(collection, c);
       if (ownership === "owned" && cnt <= 0) return false;
       if (ownership === "missing" && cnt > 0) return false;
       if (ownership === "duplicates" && cnt <= 1) return false;
@@ -82,8 +103,8 @@ export default function CodexScreen({
     });
 
     return list.sort((a, b) => {
-      const aOwned = (collection[a.id] || 0) > 0 ? 1 : 0;
-      const bOwned = (collection[b.id] || 0) > 0 ? 1 : 0;
+      const aOwned = getOwnedCardCount(collection, a) > 0 ? 1 : 0;
+      const bOwned = getOwnedCardCount(collection, b) > 0 ? 1 : 0;
       if (sortBy === "owned-first") {
         if (bOwned !== aOwned) return bOwned - aOwned;
         return RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity];
@@ -197,7 +218,12 @@ export default function CodexScreen({
               ["all", t(lang, "Vše", "All")],
               ["owned", t(lang, "Vlastněné", "Owned")],
               ["missing", t(lang, "Neobjevené", "Undiscovered")],
-              ["duplicates", t(lang, "Duplikáty", "Duplicates")],
+              [
+                "duplicates",
+                dupSummary.duplicateCardCount > 0
+                  ? `${t(lang, "Duplikáty", "Duplicates")} (${dupSummary.duplicateCardCount})`
+                  : t(lang, "Duplikáty", "Duplicates"),
+              ],
             ] as [OwnershipFilter, string][]
           ).map(([key, label]) => (
             <button
@@ -219,17 +245,87 @@ export default function CodexScreen({
         </span>
       </div>
 
+      {/* LIŠTA DUPLIKÁTŮ KE SMĚNĚ NEBO PRODEJI */}
+      {dupSummary.extraCopiesCount > 0 && (
+        <section className="q5-duplicates-bar" aria-label={t(lang, "Správa duplikátů", "Duplicate management")}>
+          <div className="q5-duplicates-bar-info">
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <strong style={{ fontSize: 14, color: "var(--ink-1)" }}>
+                {t(
+                  lang,
+                  `${dupSummary.extraCopiesCount} ${czPlural(dupSummary.extraCopiesCount, "karta", "karty", "karet")} navíc ke směně nebo prodeji`,
+                  `${dupSummary.extraCopiesCount} extra ${dupSummary.extraCopiesCount === 1 ? "copy" : "copies"} to trade or sell`
+                )}
+              </strong>
+              <RewardBadge kind="coins" amount={dupSummary.totalSellCoins} size="sm" lang={lang} />
+            </div>
+            <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.45 }}>
+              {onSellDuplicate
+                ? t(
+                    lang,
+                    "Klepnutím na kartu můžeš prodat 1 kopii, nebo prodej všechny navíc jedním klikem (1× z každé zůstane).",
+                    "Open a card to sell 1 copy, or sell all extras below (1× of every card stays)."
+                  )
+                : t(
+                    lang,
+                    "Extra kopie můžeš vyměnit v Cechu nebo prodat za zlaťáky (1× z každé zůstane).",
+                    "Trade extras in the Guild or sell them for coins (1× of each stays)."
+                  )}
+            </p>
+          </div>
+
+          <div className="q5-duplicates-bar-actions">
+            {ownership !== "duplicates" && (
+              <button
+                type="button"
+                className="q5-btn q5-btn-ghost q5-btn-sm"
+                onClick={() => {
+                  setOwnership("duplicates");
+                  setVisibleLimit(PAGE_STEP);
+                }}
+              >
+                {t(lang, "Zobrazit duplikáty", "Show Duplicates")}
+              </button>
+            )}
+            {onGoToGuild && (
+              <button
+                type="button"
+                className="q5-btn q5-btn-lapis q5-btn-sm"
+                onClick={onGoToGuild}
+              >
+                <ArrowLeftRight size={14} /> {t(lang, "Vyměnit v Cechu", "Trade in Guild")}
+              </button>
+            )}
+            {onSellAllDuplicates && (
+              <button
+                type="button"
+                className="q5-btn q5-btn-gold q5-btn-sm"
+                onClick={() => onSellAllDuplicates(visibleCards)}
+              >
+                <Coins size={14} /> {t(lang, "Prodat všechny duplikáty", "Sell All Duplicates")}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* MŘÍŽKA KARET */}
       {displayed.length === 0 ? (
         <div className="q5-card-surface" style={{ textAlign: "center", padding: "36px 20px" }}>
           <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink-2)" }}>
-            {t(lang, "Žádná karta neodpovídá zvoleným filtrům.", "No cards match the current filters.")}
+            {ownership === "duplicates" && dupSummary.extraCopiesCount === 0
+              ? t(
+                  lang,
+                  "Momentálně nemáš žádné duplikáty navíc — všechny vlastněné karty máš po 1 kopii.",
+                  "You have no extra duplicates right now — you own 1 copy of each discovered card."
+                )
+              : t(lang, "Žádná karta neodpovídá zvoleným filtrům.", "No cards match the current filters.")}
           </p>
         </div>
       ) : (
         <div className="q5-cards-grid">
           {displayed.map((card) => {
-            const count = collection[card.id] || 0;
+            const count = getOwnedCardCount(collection, card);
             const locked = count <= 0;
             return (
               <CollectorCard

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { BookMarked, ExternalLink, MapPin, ScrollText, Sparkles, ZoomIn } from "lucide-react";
+import { ArrowLeftRight, BookMarked, Coins, ExternalLink, MapPin, ScrollText, Sparkles, ZoomIn } from "lucide-react";
 import { playSoftClick } from "@/app/audio";
 import {
   getCardPlace,
@@ -12,7 +12,15 @@ import {
 } from "@/app/data/translations";
 import CardArt from "./CardArt";
 import ModalFrame from "./ModalFrame";
-import { formatRarityReason, getCleanCardTranslation, rarityLabel, t, translateFeature, type Card } from "./model";
+import {
+  formatRarityReason,
+  getCardSellValue,
+  getCleanCardTranslation,
+  rarityLabel,
+  t,
+  translateFeature,
+  type Card,
+} from "./model";
 
 const DETAIL_ZOOMS = [1, 2, 4, 10] as const;
 
@@ -23,6 +31,8 @@ export default function CardDetailModal({
   isMotto = false,
   onSetMotto,
   onShowOnAtlas,
+  onSellDuplicate,
+  onGoToGuild,
   onLoupeMaxUsed,
   onClose,
 }: {
@@ -32,6 +42,8 @@ export default function CardDetailModal({
   isMotto?: boolean;
   onSetMotto?: (cardId: string | number | null) => void;
   onShowOnAtlas?: (card: Card) => void;
+  onSellDuplicate?: (card: Card, quantity: number) => void;
+  onGoToGuild?: () => void;
   onLoupeMaxUsed?: () => void;
   onClose: () => void;
 }) {
@@ -191,6 +203,66 @@ export default function CardDetailModal({
             </strong>
           </div>
         </div>
+
+        {/* DUPLIKÁTY KE SMĚNĚ NEBO PRODEJI */}
+        {ownedCount > 1 && onSellDuplicate && (() => {
+          const extraCount = ownedCount - 1;
+          const unitPrice = getCardSellValue(card.rarity);
+          return (
+            <div className="q5-duplicate-sell-box">
+              <div className="q5-duplicate-sell-head">
+                <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                  <strong style={{ fontSize: 14, color: "var(--ink-1)" }}>
+                    {t(lang, "Duplikáty ke směně nebo prodeji", "Duplicates to Trade or Sell")}
+                  </strong>
+                  <span style={{ fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.45 }}>
+                    {t(
+                      lang,
+                      "Extra kopie můžeš směnit s ostatními v Cechu, nebo je hned prodat za zlaťáky. 1 kopie vždy zůstane ve sbírce.",
+                      "Trade extra copies with players in the Guild, or sell them for gold coins. 1 copy always stays in your collection."
+                    )}
+                  </span>
+                </div>
+                <span className="q5-pill lapis">
+                  {t(lang, `Máš ${ownedCount}× (${extraCount} navíc)`, `Owned ${ownedCount}× (${extraCount} extra)`)}
+                </span>
+              </div>
+
+              <div className="q5-duplicate-sell-actions">
+                <button
+                  type="button"
+                  className="q5-btn q5-btn-gold q5-btn-sm"
+                  onClick={() => onSellDuplicate(card, 1)}
+                >
+                  <Coins size={14} /> {t(lang, `Prodat 1× (+${unitPrice})`, `Sell 1× (+${unitPrice})`)}
+                </button>
+                {extraCount > 1 && (
+                  <button
+                    type="button"
+                    className="q5-btn q5-btn-ghost q5-btn-sm"
+                    onClick={() => onSellDuplicate(card, extraCount)}
+                  >
+                    <Coins size={14} />{" "}
+                    {t(
+                      lang,
+                      `Prodat všech ${extraCount}× (+${extraCount * unitPrice})`,
+                      `Sell all ${extraCount}× (+${extraCount * unitPrice})`
+                    )}
+                  </button>
+                )}
+                {onGoToGuild && (
+                  <button
+                    type="button"
+                    className="q5-btn q5-btn-ghost q5-btn-sm"
+                    onClick={onGoToGuild}
+                  >
+                    <ArrowLeftRight size={14} /> {t(lang, "Směnit v Cechu", "Trade in Guild")}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* AKCE */}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "space-between", alignItems: "center" }}>

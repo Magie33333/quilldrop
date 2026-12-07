@@ -236,6 +236,51 @@ export const DUPLICATE_COIN_REWARD: Record<Rarity, number> = {
   Unique: 180,
 };
 
+export function getCardSellValue(rarity: Rarity): number {
+  return DUPLICATE_COIN_REWARD[rarity] || 15;
+}
+
+export function getOwnedCardCount(
+  collection: Record<string | number, number>,
+  card: Pick<Card, "id" | "uuid">
+): number {
+  return collection[card.id] ?? (card.uuid !== undefined ? collection[card.uuid] : undefined) ?? 0;
+}
+
+export function resolveCollectionKey(
+  collection: Record<string | number, number>,
+  card: Pick<Card, "id" | "uuid">
+): string | number {
+  if (collection[card.id] !== undefined) return card.id;
+  if (card.uuid !== undefined && collection[card.uuid] !== undefined) return card.uuid;
+  return card.id;
+}
+
+export function getExtraDuplicatesSummary(
+  cards: Card[],
+  collection: Record<string | number, number>
+): { duplicateCardCount: number; extraCopiesCount: number; totalSellCoins: number } {
+  const seen = new Set<string>();
+  let duplicateCardCount = 0;
+  let extraCopiesCount = 0;
+  let totalSellCoins = 0;
+
+  for (const card of cards) {
+    const dedupeKey = String(card.id);
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    const extra = Math.max(0, getOwnedCardCount(collection, card) - 1);
+    if (extra > 0) {
+      duplicateCardCount += 1;
+      extraCopiesCount += extra;
+      totalSellCoins += extra * getCardSellValue(card.rarity);
+    }
+  }
+
+  return { duplicateCardCount, extraCopiesCount, totalSellCoins };
+}
+
 export const PACK_META: Record<
   PackQuality,
   {
@@ -729,11 +774,12 @@ export function rollPackCards(
     pickedIds.add(String(chosen.id));
 
     const alreadyOwned =
-      (ownedMap[chosen.id] || 0) > 0 || results.some((r) => String(r.card.id) === String(chosen.id));
+      getOwnedCardCount(ownedMap, chosen) > 0 ||
+      results.some((r) => String(r.card.id) === String(chosen.id));
     results.push({
       card: chosen,
       isNew: !alreadyOwned,
-      refundCoins: alreadyOwned ? DUPLICATE_COIN_REWARD[chosen.rarity] || 15 : 0,
+      refundCoins: 0,
     });
   }
 

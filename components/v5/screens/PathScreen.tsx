@@ -202,7 +202,7 @@ export default function PathScreen({
                   <RewardBadge kind="xp" amount={25} size="xs" lang={lang} />
                   <span>·</span>
                   <span style={{ color: "var(--ink-3)" }}>
-                    {t(lang, "duplikáty → zlaťáky", "duplicates → coins")}
+                    {t(lang, "duplikáty → směna / prodej", "duplicates → trade / sell")}
                   </span>
                 </div>
               </div>
