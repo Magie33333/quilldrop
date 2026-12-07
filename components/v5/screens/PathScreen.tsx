@@ -74,17 +74,11 @@ export default function PathScreen({
 
   const goals = [
     { done: state.dailyGoals.openedPack, label: t(lang, "Otevři balíček", "Open bundle") },
-    { done: state.dailyGoals.playedQuest, label: t(lang, "Splň aktivitu", "Finish activity") },
+    { done: state.dailyGoals.playedQuest, label: t(lang, "Splň výzvu", "Finish challenge") },
     { done: state.dailyGoals.inspectedCard, label: t(lang, "Prohlédni kartu", "Inspect card") },
   ];
   const goalsDoneCount = goals.filter((g) => g.done).length;
   const canClaimChest = goalsDoneCount === 3 && !state.dailyGoals.claimedDailyChest;
-
-  const streakDayLabels =
-    lang === "en"
-      ? ["D1", "D2", "D3", "D4", "D5", "D6", "D7"]
-      : ["1.d", "2.d", "3.d", "4.d", "5.d", "6.d", "7.d"];
-  const streakFillCount = state.streak > 0 ? ((state.streak - 1) % 7) + 1 : 0;
 
   const activities: {
     kind: GameKind;
@@ -92,7 +86,7 @@ export default function PathScreen({
     icon: typeof Sparkles;
     title: string;
     diff: string;
-    desc: string;
+    shortDesc: string;
     rewardPack: PackQuality;
     rewardXp: number;
     rewardCoins: number;
@@ -103,7 +97,7 @@ export default function PathScreen({
       icon: Sparkles,
       title: t(lang, "Nálada písaře", "Scribe's Mood"),
       diff: t(lang, "Snadná", "Easy"),
-      desc: t(lang, "Urči vyznění autentického středověkého kolofonu.", "Identify the tone of an authentic medieval colophon."),
+      shortDesc: t(lang, "Urči tón kolofonu", "Identify colophon tone"),
       rewardPack: "standard",
       rewardXp: 45,
       rewardCoins: 25,
@@ -114,7 +108,7 @@ export default function PathScreen({
       icon: KeyRound,
       title: t(lang, "Šifry a písmo", "Ciphers & Scripts"),
       diff: t(lang, "Pokročilá", "Medium"),
-      desc: t(lang, "Rozlušti šifru nebo urči původ rukopisu.", "Crack a cipher or trace script origin."),
+      shortDesc: t(lang, "Šifry a původ písma", "Ciphers & script origin"),
       rewardPack: "refined",
       rewardXp: 70,
       rewardCoins: 35,
@@ -125,7 +119,7 @@ export default function PathScreen({
       icon: Eye,
       title: t(lang, "Paleografická lupa", "Paleographic Loupe"),
       diff: t(lang, "Expertní", "Hard"),
-      desc: t(lang, "Přepiš latinskou řádku přímo pod 10× lupou.", "Transcribe Latin lines with the 10× loupe."),
+      shortDesc: t(lang, "Přepis pod 10× lupou", "10× loupe transcription"),
       rewardPack: "masterwork",
       rewardXp: 110,
       rewardCoins: 50,
@@ -136,17 +130,17 @@ export default function PathScreen({
     <div className="q5-home-layout">
       {/* HLAVNÍ HERNÍ SLOUPEC */}
       <div className="q5-home-main">
-        {/* ZÓNA 1: KLIDNÝ STŮL S DENNÍM BALÍČKEM */}
+        {/* ZÓNA 1: PŘEHLEDNÝ STŮL S BALÍČKEM */}
         <section className="q5-desk-hero">
           <div className="q5-desk-head">
-            <h1 className="q5-h1" style={{ fontSize: 22 }}>
+            <h1 className="q5-h1" style={{ fontSize: 21 }}>
               {t(lang, "Tvůj stůl", "Your Desk")}
             </h1>
             <span className={`q5-pill ${state.dailyPacksLeft > 0 ? "emerald" : ""}`}>
               {t(
                 lang,
-                `Denní příděl ${state.dailyPacksLeft}/${MAX_DAILY_FREE_PACKS}`,
-                `Daily allowance ${state.dailyPacksLeft}/${MAX_DAILY_FREE_PACKS}`
+                `Zdarma dnes ${state.dailyPacksLeft}/${MAX_DAILY_FREE_PACKS}`,
+                `Free today ${state.dailyPacksLeft}/${MAX_DAILY_FREE_PACKS}`
               )}
             </span>
           </div>
@@ -191,45 +185,44 @@ export default function PathScreen({
               <BundleArt quality={effectiveTier} size="md" lang={lang} />
             </motion.button>
 
-            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 11 }}>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
               <div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-                  <h2 className="q5-h2" style={{ fontSize: 22 }}>
+                  <h2 className="q5-h2" style={{ fontSize: 21 }}>
                     {lang === "en" ? effectiveMeta.labelEn : effectiveMeta.labelCs}
                   </h2>
-                  <span className="q5-latin" style={{ fontSize: 13.5, fontStyle: "italic", color: effectiveMeta.accent, fontWeight: 700 }}>
+                  <span className="q5-latin" style={{ fontSize: 13, fontStyle: "italic", color: effectiveMeta.accent, fontWeight: 700 }}>
                     {effectiveMeta.latinName}
                   </span>
                 </div>
-                <p style={{ margin: "5px 0 0", fontSize: 13.5, color: "var(--ink-2)", lineHeight: 1.48 }}>
-                  {lang === "en" ? effectiveMeta.guaranteeEn : effectiveMeta.guaranteeCs} ·{" "}
-                  {lang === "en" ? effectiveMeta.descEn : effectiveMeta.descCs}
-                </p>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginTop: 6, fontSize: 12.5, color: "var(--ink-2)", fontWeight: 600 }}>
+                  <span>{lang === "en" ? effectiveMeta.guaranteeEn : effectiveMeta.guaranteeCs}</span>
+                  <span>·</span>
+                  <RewardBadge kind="xp" amount={25} size="xs" lang={lang} />
+                  <span>·</span>
+                  <span style={{ color: "var(--ink-3)" }}>
+                    {t(lang, "duplikáty → zlaťáky", "duplicates → coins")}
+                  </span>
+                </div>
               </div>
 
               {effectiveCount > 0 ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 2 }}>
-                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                    <button
-                      type="button"
-                      className="q5-btn q5-btn-wax"
-                      onClick={() => onOpenPack(effectiveTier, effectiveSource)}
-                    >
-                      <PackageOpen size={17} /> {t(lang, "Rozpečetit balíček", "Unseal Bundle")}
-                    </button>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink-3)" }}>
-                      {t(
-                        lang,
-                        `${effectiveCount} ${czPlural(effectiveCount, "kus připraven", "kusy připraveny", "kusů připraveno")}`,
-                        `${effectiveCount} ready`
-                      )}
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12, color: "var(--ink-3)", fontWeight: 600 }}>
-                    <span>{t(lang, "Za otevření:", "Per opening:")}</span>
-                    <RewardBadge kind="xp" amount={25} size="xs" lang={lang} />
-                    <span>· {t(lang, "duplikáty → +15 až +180 zlaťáků", "duplicates → +15 to +180 coins")}</span>
-                  </div>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
+                  <button
+                    type="button"
+                    className="q5-btn q5-btn-wax"
+                    onClick={() => onOpenPack(effectiveTier, effectiveSource)}
+                  >
+                    <PackageOpen size={17} /> {t(lang, "Rozpečetit balíček", "Unseal Bundle")}
+                  </button>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink-3)" }}>
+                    {t(
+                      lang,
+                      `${effectiveCount}× připraveno`,
+                      `${effectiveCount}× ready`
+                    )}
+                  </span>
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
@@ -237,7 +230,7 @@ export default function PathScreen({
                     <Store size={16} /> {t(lang, "Do Stacionáře", "Visit Stationer")}
                   </button>
                   <span style={{ fontSize: 12.5, color: "var(--ink-3)", fontWeight: 600 }}>
-                    {t(lang, "Další získáš v aktivitách níže.", "Earn more in activities below.")}
+                    {t(lang, "Další získáš ve výzvách níže.", "Earn more in challenges below.")}
                   </span>
                 </div>
               )}
@@ -245,11 +238,11 @@ export default function PathScreen({
           </div>
         </section>
 
-        {/* ZÓNA 2: ČISTÉ KLIKATELNÉ DLAŽDICE AKTIVIT */}
-        <section className="q5-card-surface" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {/* ZÓNA 2: ČISTÉ ŘÁDKOVÉ VÝZVY (BEZ PŘETÉKAJÍCÍCH ŠIPEK A DVOJITÝCH TEXTŮ) */}
+        <section className="q5-card-surface" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-            <h2 className="q5-h2" style={{ fontSize: 19 }}>
-              {t(lang, "Získej další balíčky", "Earn More Bundles")}
+            <h2 className="q5-h2" style={{ fontSize: 18.5 }}>
+              {t(lang, "Výzvy", "Challenges")}
             </h2>
 
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -261,12 +254,12 @@ export default function PathScreen({
                 className="q5-btn q5-btn-ghost q5-btn-sm"
                 onClick={() => onPlayQuest("cipher", true)}
               >
-                <Dumbbell size={13} /> {t(lang, "Volný trénink", "Free Practice")}
+                <Dumbbell size={13} /> {t(lang, "Trénink", "Practice")}
               </button>
             </div>
           </div>
 
-          <div className="q5-activity-grid">
+          <div className="q5-activity-list">
             {activities.map((act) => {
               const Icon = act.icon;
               const isPractice = state.gamesLeft <= 0;
@@ -274,30 +267,29 @@ export default function PathScreen({
                 <button
                   key={act.kind}
                   type="button"
-                  className={`q5-activity-tile tone-${act.tone}`}
+                  className={`q5-activity-row tone-${act.tone}`}
                   onClick={() => onPlayQuest(act.kind, isPractice)}
                 >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
-                    <div className={`q5-activity-icon tone-${act.tone}`} style={{ width: 40, height: 40, borderRadius: 12 }}>
-                      <Icon size={19} strokeWidth={2.4} />
+                  <div className="q5-activity-row-left">
+                    <div className={`q5-activity-icon tone-${act.tone}`} style={{ width: 38, height: 38, borderRadius: 11 }}>
+                      <Icon size={18} strokeWidth={2.4} />
                     </div>
-                    <span className="q5-activity-diff">{act.diff}</span>
+                    <div className="q5-activity-row-text">
+                      <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                        <span className="q5-h2" style={{ fontSize: 15.5 }}>{act.title}</span>
+                        <span className="q5-activity-diff">{act.diff}</span>
+                      </div>
+                      <span className="q5-activity-row-sub">{act.shortDesc}</span>
+                    </div>
                   </div>
 
-                  <div style={{ textAlign: "left" }}>
-                    <div className="q5-h2" style={{ fontSize: 16.5 }}>{act.title}</div>
-                    <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.42 }}>
-                      {act.desc}
-                    </p>
-                  </div>
-
-                  <div className="q5-activity-tile-foot">
+                  <div className="q5-activity-row-right">
                     {isPractice ? (
                       <RewardStrip xp={15} coins={10} size="xs" lang={lang} />
                     ) : (
-                      <RewardStrip pack={act.rewardPack} xp={act.rewardXp} coins={act.rewardCoins} size="xs" lang={lang} />
+                      <RewardStrip pack={act.rewardPack} coins={act.rewardCoins} xp={act.rewardXp} size="xs" lang={lang} />
                     )}
-                    <ArrowRight size={15} style={{ flexShrink: 0 }} />
+                    <ArrowRight size={16} className="q5-activity-arrow" />
                   </div>
                 </button>
               );
@@ -305,7 +297,7 @@ export default function PathScreen({
           </div>
         </section>
 
-        {/* ZÓNA 3: NENÁPADNÁ ROZBALOVACÍ ZAJÍMAVOST DNE */}
+        {/* ZÓNA 3: KOMPAKTNÍ ZAJÍMAVOST DNE + DENNÍ KVÍZ */}
         <section className="q5-card-surface q5-curio-strip">
           <div className="q5-curio-head">
             <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
@@ -362,13 +354,11 @@ export default function PathScreen({
           )}
 
           <div className="q5-curio-quiz-bar">
-            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              <div style={{ fontSize: 12.5, color: "var(--ink-2)", fontWeight: 600 }}>
-                <strong style={{ color: "var(--ink-1)" }}>
-                  {t(lang, "Denní čtení & kvíz (5 faktů · 1× denně)", "Daily Reading & Quiz (5 facts · 1× daily)")}
-                </strong>
-              </div>
-              <RewardStrip coins={45} pack="standard" xp={30} size="xs" lang={lang} />
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
+              <strong style={{ fontSize: 12.5, color: "var(--ink-1)" }}>
+                {t(lang, "Denní kvíz (5 faktů)", "Daily Quiz (5 facts)")}
+              </strong>
+              <RewardStrip pack="standard" coins={45} xp={30} size="xs" lang={lang} />
             </div>
             {curioQuizDoneToday ? (
               <span className={`q5-pill ${curioQuizWonToday ? "emerald" : ""}`} style={{ fontSize: 12, padding: "5px 11px" }}>
@@ -382,21 +372,20 @@ export default function PathScreen({
                 className="q5-btn q5-btn-emerald q5-btn-sm"
                 onClick={onStartCurioQuiz}
               >
-                {t(lang, "Kvíz z 5 faktů", "5-Fact Quiz")} <ArrowRight size={14} />
+                {t(lang, "Spustit kvíz", "Start Quiz")} <ArrowRight size={14} />
               </button>
             )}
           </div>
         </section>
       </div>
 
-      {/* PRAVÝ POSTRANNÍ SLOUPEC: 2 PŘEHLEDNÉ KARTY */}
+      {/* PRAVÝ POSTRANNÍ SLOUPEC: KOMPAKTNÍ SÉRIE + 4×4 ILUMINACE + DENNÍ CÍLE */}
       <aside className="q5-home-side">
-        {/* KARTA 1: SJEDNOCENÉ DENNÍ PŘIHLÁŠENÍ (SÉRIE + MOZAIAKA 4×4) */}
         <section className="q5-card-surface q5-daily-login-card">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <Flame size={19} color="#D96B18" fill="#D96B18" />
-              <h3 className="q5-h2" style={{ fontSize: 16.5 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <Flame size={18} color="#D96B18" fill="#D96B18" />
+              <h3 className="q5-h2" style={{ fontSize: 16 }}>
                 {t(
                   lang,
                   `Série: ${state.streak} ${czPlural(state.streak, "den", "dny", "dní")}`,
@@ -411,32 +400,11 @@ export default function PathScreen({
             )}
           </div>
 
-          <div className="q5-streak-week">
-            {streakDayLabels.map((day, idx) => {
-              const done = idx < streakFillCount;
-              const isToday = idx === streakFillCount;
-              return (
-                <div key={`${day}-${idx}`} className="q5-streak-day">
-                  <div className={`q5-streak-dot ${done ? "done" : isToday ? "today" : ""}`}>
-                    {done ? <Flame size={14} fill="currentColor" /> : idx + 1}
-                  </div>
-                  <span>{day}</span>
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ fontSize: 11.5, color: "var(--ink-3)", fontWeight: 600, marginTop: 6, textAlign: "center" }}>
-            {t(
-              lang,
-              "Vynechání dne bez ochrany vynuluje rozdělanou iluminaci.",
-              "Missing a day without a shield resets the unfinished mosaic."
-            )}
-          </div>
-
           <div className="q5-side-divider" />
 
           <IlluminationMosaic4x4
             embedded
+            compact
             pieces={state.puzzle}
             streak={state.streak}
             gallery={state.gallery}
@@ -446,14 +414,13 @@ export default function PathScreen({
           />
         </section>
 
-        {/* KARTA 2: DENNÍ CÍLE + TRUHLA + MASKOT */}
         <section className="q5-card-surface q5-goals-card">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <div className="q5-goals-avatar">
                 <img src="/illumination-rabbit.png" alt={t(lang, "Učený zajíc", "Learned Hare")} />
               </div>
-              <h3 className="q5-h2" style={{ fontSize: 16.5 }}>
+              <h3 className="q5-h2" style={{ fontSize: 16 }}>
                 {t(lang, "Denní cíle", "Daily Goals")}
               </h3>
             </div>
@@ -462,7 +429,7 @@ export default function PathScreen({
             </span>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {goals.map((g) => (
               <div key={g.label} className={`q5-goal-row ${g.done ? "is-done" : ""}`}>
                 <span className="q5-goal-check">{g.done ? <Check size={11} strokeWidth={3} /> : null}</span>
@@ -473,7 +440,7 @@ export default function PathScreen({
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
             <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--ink-3)" }}>
-              {t(lang, "Odměna za truhlu:", "Chest reward:")}
+              {t(lang, "Truhla:", "Chest:")}
             </span>
             <RewardStrip coins={50} xp={40} size="xs" lang={lang} />
           </div>

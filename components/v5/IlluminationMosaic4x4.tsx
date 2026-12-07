@@ -21,6 +21,7 @@ export default function IlluminationMosaic4x4({
   forcedIllumination = null,
   lang = "cs",
   embedded = false,
+  compact = false,
   onOpenGallery,
 }: {
   pieces: number;
@@ -30,6 +31,7 @@ export default function IlluminationMosaic4x4({
   forcedIllumination?: IlluminationMosaicItem | null;
   lang?: Language;
   embedded?: boolean;
+  compact?: boolean;
   onOpenGallery?: () => void;
 }) {
   const catalog = illuminations.length > 0 ? illuminations : DEFAULT_ILLUMINATIONS;
@@ -44,20 +46,24 @@ export default function IlluminationMosaic4x4({
     <>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
         <div style={{ minWidth: 0 }}>
-          <span style={{ fontSize: 11.5, fontWeight: 800, color: "var(--plum)" }}>
-            {t(lang, `Iluminace 4×4 · Cyklus ${illum.cycle}/12`, `4×4 Illumination · Cycle ${illum.cycle}/12`)}
+          <span style={{ fontSize: 11, fontWeight: 800, color: "var(--plum)" }}>
+            {compact
+              ? t(lang, `4×4 Iluminace · Cyklus ${illum.cycle}/12`, `4×4 Illumination · Cycle ${illum.cycle}/12`)
+              : t(lang, `Iluminace 4×4 · Cyklus ${illum.cycle}/12`, `4×4 Illumination · Cycle ${illum.cycle}/12`)}
           </span>
-          <h3 className="q5-h2" style={{ marginTop: 2, fontSize: 16.5 }}>{title}</h3>
-          <div style={{ fontSize: 12, color: "var(--ink-3)", fontWeight: 600 }}>
-            {origin} · {century}
-          </div>
+          <h3 className="q5-h2" style={{ marginTop: 2, fontSize: compact ? 15.5 : 16.5 }}>{title}</h3>
+          {!compact && (
+            <div style={{ fontSize: 12, color: "var(--ink-3)", fontWeight: 600 }}>
+              {origin} · {century}
+            </div>
+          )}
         </div>
-        <span className="q5-pill gold" style={{ padding: "4px 9px", fontSize: 12 }}>{revealed}/16</span>
+        <span className="q5-pill gold" style={{ padding: "4px 9px", fontSize: 12, flexShrink: 0 }}>{revealed}/16</span>
       </div>
 
       {/* Striktně čtvercová 4×4 mozaika (aspect-ratio: 1 / 1) */}
       <div
-        className="q5-mosaic-frame"
+        className={`q5-mosaic-frame ${compact ? "is-compact" : ""}`}
         aria-label={t(lang, `Mozaika 4×4: ${revealed} ze 16 dílků`, `4×4 mosaic: ${revealed} of 16 pieces`)}
       >
         <img src={illum.source} alt={title} className="q5-mosaic-img" />
@@ -82,27 +88,27 @@ export default function IlluminationMosaic4x4({
         <div className="q5-progress-fill plum" style={{ width: `${pct}%` }} />
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--ink-3)" }}>
-          {t(lang, "Odměna za 16/16:", "16/16 reward:")}
-        </span>
-        <RewardStrip xp={illum.rewardXp || 200} pack={illum.rewardPack} size="xs" lang={lang} />
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <span style={{ fontSize: 12, color: "var(--ink-2)", fontWeight: 600 }}>
-          {t(
-            lang,
-            "1 čtverec za každé denní přihlášení · vynechání dne mozaiku vynuluje",
-            "1 tile per daily login · missing a day resets the mosaic"
-          )}
-        </span>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--ink-3)" }}>
+            16/16:
+          </span>
+          <RewardStrip xp={illum.rewardXp || 200} pack={illum.rewardPack} size="xs" lang={lang} />
+        </div>
         {onOpenGallery && (
           <button type="button" className="q5-btn q5-btn-ghost q5-btn-sm" onClick={onOpenGallery}>
             {t(lang, "Galerie", "Gallery")}
           </button>
         )}
       </div>
+
+      <span style={{ fontSize: 11.5, color: "var(--ink-3)", fontWeight: 600 }}>
+        {t(
+          lang,
+          "1 dílek denně · vynechání dne bez ochrany mozaiku smaže",
+          "1 tile daily · missing a day without shield resets mosaic"
+        )}
+      </span>
     </>
   );
 

@@ -577,22 +577,26 @@ body.qv5-active {
 .q5-home-side {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
+  max-width: 100%;
 }
 
-/* ---------------- CALM HOME DESK, CLICKABLE ACTIVITY TILES & SIDEBAR ---------------- */
+/* ---------------- CALM HOME DESK, HORIZONTAL ACTIVITY ROWS & COMPACT SIDEBAR ---------------- */
 .q5-desk-hero {
   background:
     url("/v4/aged-parchment.svg"),
     linear-gradient(155deg, #FCF8EE 0%, #F5EBD7 100%);
   border: 1.5px solid var(--q5-border);
   border-radius: 24px;
-  padding: 20px;
+  padding: 18px 20px;
   box-shadow: 0 8px 24px rgba(70, 44, 18, 0.07);
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 13px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .q5-desk-head {
@@ -685,68 +689,110 @@ body.qv5-active {
   place-items: center;
 }
 
-.q5-activity-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-@media (min-width: 720px) {
-  .q5-activity-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.q5-activity-tile {
+.q5-activity-list {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 15px;
-  border-radius: 18px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.q5-activity-row {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 16px;
   border: 2px solid var(--q5-border);
   background: var(--q5-surface-soft);
-  box-shadow: 0 4px 0 var(--q5-lip);
+  box-shadow: 0 3px 0 var(--q5-lip);
   color: var(--ink-1);
   cursor: pointer;
+  overflow: hidden;
+  text-align: left;
   transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
 }
 
-.q5-activity-tile:hover {
+.q5-activity-row:hover {
   background: #FFFDF8;
   border-color: var(--q5-border-strong);
   transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--q5-lip);
+  box-shadow: 0 5px 0 var(--q5-lip);
 }
 
-.q5-activity-tile:active {
-  transform: translateY(2px);
+.q5-activity-row:active {
+  transform: translateY(1px);
   box-shadow: 0 2px 0 var(--q5-lip);
+}
+
+.q5-activity-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.q5-activity-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.q5-activity-row-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .q5-activity-diff {
   font-family: var(--font-v5-display), sans-serif;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--ink-3);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(135, 110, 84, 0.11);
 }
 
-.q5-activity-tile-foot {
-  margin-top: auto;
-  padding-top: 9px;
-  border-top: 1px solid rgba(182, 149, 100, 0.35);
-  width: 100%;
+.q5-activity-row-right {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-family: var(--font-v5-display), sans-serif;
-  font-size: 12px;
-  font-weight: 900;
-  color: var(--q5-lapis);
+  gap: 10px;
+  flex-shrink: 0;
+  max-width: 100%;
 }
 
-.q5-activity-tile.tone-gold .q5-activity-tile-foot { color: var(--q5-gold-dark); }
-.q5-activity-tile.tone-plum .q5-activity-tile-foot { color: var(--q5-plum); }
+.q5-activity-arrow {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+
+.q5-activity-row:hover .q5-activity-arrow {
+  transform: translateX(2px);
+  color: var(--ink-1);
+}
+
+@media (max-width: 640px) {
+  .q5-activity-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 13px;
+  }
+
+  .q5-activity-row-right {
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(182, 149, 100, 0.35);
+    width: 100%;
+  }
+}
 
 .q5-activity-icon {
   display: grid;
@@ -777,6 +823,12 @@ body.qv5-active {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 520px) {
+  .q5-curio-head > div:first-child {
+    flex-basis: 100%;
+  }
 }
 
 .q5-daily-login-card,
@@ -862,6 +914,10 @@ body.qv5-active {
   border: 4px solid #6E4B26;
   box-shadow: inset 0 0 0 2px #D9941A, 0 5px 0 var(--q5-lip);
   background: #DFCEB0;
+}
+
+.q5-mosaic-frame.is-compact {
+  max-width: 216px;
 }
 
 .q5-mosaic-img {
