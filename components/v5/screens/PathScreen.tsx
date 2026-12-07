@@ -24,6 +24,9 @@ export default function PathScreen({
   onPlayQuest,
   onClaimDailyChest,
   onNextCurio,
+  onStartCurioQuiz,
+  curioQuizDoneToday = false,
+  curioQuizWonToday = false,
   onGoToGallery,
 }: {
   state: V5State;
@@ -35,6 +38,9 @@ export default function PathScreen({
   onPlayQuest: (kind: GameKind, practice?: boolean) => void;
   onClaimDailyChest: () => void;
   onNextCurio: () => void;
+  onStartCurioQuiz: () => void;
+  curioQuizDoneToday?: boolean;
+  curioQuizWonToday?: boolean;
   onGoToGallery: () => void;
 }) {
   const lang: Language = state.lang;
@@ -73,8 +79,11 @@ export default function PathScreen({
   const goalsDoneCount = goals.filter((g) => g.done).length;
   const canClaimChest = goalsDoneCount === 3 && !state.dailyGoals.claimedDailyChest;
 
-  const weekDays = lang === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
-  const streakFillCount = Math.min(7, state.streak);
+  const streakDayLabels =
+    lang === "en"
+      ? ["D1", "D2", "D3", "D4", "D5", "D6", "D7"]
+      : ["1.d", "2.d", "3.d", "4.d", "5.d", "6.d", "7.d"];
+  const streakFillCount = state.streak > 0 ? ((state.streak - 1) % 7) + 1 : 0;
 
   const activities: {
     kind: GameKind;
@@ -337,6 +346,34 @@ export default function PathScreen({
               )}
             </div>
           )}
+
+          <div className="q5-curio-quiz-bar">
+            <div style={{ fontSize: 12.5, color: "var(--ink-2)", fontWeight: 600 }}>
+              <strong style={{ color: "var(--ink-1)" }}>
+                {t(lang, "Denní čtení & kvíz:", "Daily Reading & Quiz:")}
+              </strong>{" "}
+              {t(
+                lang,
+                "5 zajímavostí + 1 otázka (A–D) za +45 🪙 a +1 Písařskou složku",
+                "5 facts + 1 A–D question for +45 🪙 & +1 Scribal Quire"
+              )}
+            </div>
+            {curioQuizDoneToday ? (
+              <span className={`q5-pill ${curioQuizWonToday ? "emerald" : ""}`} style={{ fontSize: 12, padding: "5px 11px" }}>
+                {curioQuizWonToday
+                  ? t(lang, "Dnešní kvíz splněn ✓", "Daily Quiz Won ✓")
+                  : t(lang, "Dnešní kvíz hotov", "Daily Quiz Done")}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="q5-btn q5-btn-emerald q5-btn-sm"
+                onClick={onStartCurioQuiz}
+              >
+                {t(lang, "Kvíz z 5 faktů", "5-Fact Quiz")} <ArrowRight size={14} />
+              </button>
+            )}
+          </div>
         </section>
       </div>
 
@@ -363,7 +400,7 @@ export default function PathScreen({
           </div>
 
           <div className="q5-streak-week">
-            {weekDays.map((day, idx) => {
+            {streakDayLabels.map((day, idx) => {
               const done = idx < streakFillCount;
               const isToday = idx === streakFillCount;
               return (
@@ -375,6 +412,13 @@ export default function PathScreen({
                 </div>
               );
             })}
+          </div>
+          <div style={{ fontSize: 11.5, color: "var(--ink-3)", fontWeight: 600, marginTop: 6, textAlign: "center" }}>
+            {t(
+              lang,
+              "Vynechání dne bez ochrany vynuluje rozdělanou iluminaci.",
+              "Missing a day without a shield resets the unfinished mosaic."
+            )}
           </div>
 
           <div className="q5-side-divider" />

@@ -33,7 +33,7 @@ import {
   playTriumphFanfare,
   setSoundEnabled,
 } from "@/app/audio";
-import { DEFAULT_CURIOS, type Curio } from "@/app/data/curios";
+import { DEFAULT_CURIOS, mergeCuriosWithDefaults, pickDailyCurioQuizSet, type Curio } from "@/app/data/curios";
 import {
   DEFAULT_ILLUMINATIONS,
   getIlluminationTitle,
@@ -56,6 +56,7 @@ import { supabase } from "@/lib/supabase";
 import AuthModal from "./AuthModal";
 import CardDetailModal from "./CardDetailModal";
 import ChangePasswordModal from "./ChangePasswordModal";
+import CurioQuizModal from "./CurioQuizModal";
 import DailyPieceModal from "./DailyPieceModal";
 import GiftModal from "./GiftModal";
 import HowToPlayModal from "./HowToPlayModal";
@@ -85,6 +86,7 @@ import {
 } from "./liveBackend";
 import {
   advanceMosaic,
+  applyDailyRolloverDetailed,
   buildQuestSession,
   createEmptyPlayerState,
   createGuestState,
@@ -98,6 +100,7 @@ import {
   type Card,
   type CardGift,
   type CardTrade,
+  type DailyRolloverOutcome,
   type GameKind,
   type LiveProfile,
   type RolledSlot,
@@ -147,6 +150,8 @@ export default function QuilldropApp() {
     forced: false,
   });
   const [showDailyPopup, setShowDailyPopup] = useState(false);
+  const [dailyRolloverOutcome, setDailyRolloverOutcome] = useState<DailyRolloverOutcome | null>(null);
+  const [curioQuizSet, setCurioQuizSet] = useState<Curio[] | null>(null);
 
   const [tab, setTab] = useState<Tab>("home");
   const [guildSubTab, setGuildSubTab] = useState<GuildSubTab>("overview");
@@ -188,6 +193,12 @@ export default function QuilldropApp() {
   const guestDismissedAuthRef = useRef(false);
   const dismissedPasswordNoticeRef = useRef(false);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stateRef = useRef<V5State>(state);
+  const lastVisibilitySyncRef = useRef<number>(0);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     allCardsRef.current = allCards;
@@ -217,8 +228,13 @@ export default function QuilldropApp() {
       setCurrentProfile(cloud.profile);
       setPendingTrades(cloud.pendingTrades);
       setPendingGifts(cloud.pendingGifts);
+      setDailyRolloverOutcome(cloud.rollover);
       setState(cloud.mergedState);
       saveLocalSignedState(cloud.mergedState, user.id);
+
+      if (cloud.rollover.kind !== "same-day") {
+        await syncStateToSupabase(user.id, cloud.mergedState, cardsList, cloud.cloudUuids);
+      }
 
       const profiles = await fetchLeaderboardProfiles();
       if (profiles.length > 0) setLeaderboard(profiles);
@@ -243,7 +259,7 @@ export default function QuilldropApp() {
         if (rawCurios) {
           const parsedCurios = JSON.parse(rawCurios);
           if (Array.isArray(parsedCurios) && parsedCurios.length > 0) {
-            storedCurios = parsedCurios as Curio[];
+            storedCurios = mergeCuriosWithDefaults(parsedCurios as Curio[]);
           }
         }
       } catch {
@@ -301,6 +317,7 @@ export default function QuilldropApp() {
         currentUserRef.current = null;
         setCurrentProfile(null);
         const guestLoaded = loadLocalSignedState(undefined, combinedCards, todayStr, storedIllums);
+        setDailyRolloverOutcome(guestLoaded.rollover);
         setState(guestLoaded.state);
         if (!guestDismissedAuthRef.current) {
           setShowAuthModal(true);
@@ -331,6 +348,7 @@ export default function QuilldropApp() {
           todayStr,
           illuminationsRef.current
         );
+        setDailyRolloverOutcome(guestLoaded.rollover);
         setState(guestLoaded.state);
         if (event === "SIGNED_OUT") {
           setShowAuthModal(true);
@@ -372,6 +390,35 @@ export default function QuilldropApp() {
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
   }, [state, hydrated, currentUser]);
+
+  // Kontrola přechodu dne při návratu do otevřené záložky (půlnoc / další den)
+  useEffect(() => {
+    if (!hydrated) return;
+    const onVisibility = async () => {
+      if (document.visibilityState !== "visible") return;
+      const nowMs = Date.now();
+      if (nowMs - lastVisibilitySyncRef.current < 60_000) return;
+      lastVisibilitySyncRef.current = nowMs;
+
+      await syncServerTime(true);
+      const todayStr = getSecureDate() || getLocalIsoDate();
+      const prevSnapshot = stateRef.current;
+      if (!prevSnapshot.lastDate || prevSnapshot.lastDate === todayStr) return;
+
+      const outcome = applyDailyRolloverDetailed(prevSnapshot, todayStr, illuminationsRef.current);
+      if (outcome.kind === "same-day") return;
+
+      setDailyRolloverOutcome(outcome);
+      setState(outcome.nextState);
+      void flushCloudSync(outcome.nextState);
+      if (outcome.nextState.hasSeenTutorial) {
+        setShowDailyPopup(true);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [hydrated, flushCloudSync]);
 
   // Denní popup iluminace a první tutoriál po přihlášení
   useEffect(() => {
@@ -739,6 +786,91 @@ export default function QuilldropApp() {
           ? [...prev.curiosUnlocked, curioId]
           : prev.curiosUnlocked,
     }));
+  };
+
+  const todayDateForQuiz = getSecureDate() || getLocalIsoDate();
+  const curioQuizDoneToday = state.dailyCurioQuizDate === todayDateForQuiz;
+  const curioQuizWonToday = curioQuizDoneToday && state.dailyCurioQuizWon;
+
+  const handleStartCurioQuiz = () => {
+    const todayStr = getSecureDate() || getLocalIsoDate();
+    if (state.dailyCurioQuizDate === todayStr) return;
+    playSoftClick();
+    const picked = pickDailyCurioQuizSet(
+      curiosCatalog,
+      state.recentCurioQuizIds,
+      state.dailyCurioQuizSetIds
+    );
+    const pickedIds = picked.map((c) => c.id);
+    setState((prev) => {
+      if (
+        prev.dailyCurioQuizSetIds.length === pickedIds.length &&
+        prev.dailyCurioQuizSetIds.every((id, i) => id === pickedIds[i])
+      ) {
+        return prev;
+      }
+      const next = { ...prev, dailyCurioQuizSetIds: pickedIds };
+      void flushCloudSync(next);
+      return next;
+    });
+    setCurioQuizSet(picked);
+  };
+
+  const handleMarkCurioRead = (curioId: string) => {
+    if (!curioId) return;
+    setState((prev) => {
+      if (prev.curiosUnlocked.includes(curioId)) return prev;
+      return {
+        ...prev,
+        curiosUnlocked: [...prev.curiosUnlocked, curioId],
+      };
+    });
+  };
+
+  const handleCompleteCurioQuiz = (res: {
+    won: boolean;
+    curioId: string;
+    questionId: string;
+    aborted?: boolean;
+  }) => {
+    const todayStr = getSecureDate() || getLocalIsoDate();
+    const setIds = curioQuizSet ? curioQuizSet.map((c) => c.id) : state.dailyCurioQuizSetIds;
+    if (res.won) {
+      playCoinClink();
+      playTriumphFanfare("Rare");
+      try {
+        confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 }, colors: CONFETTI_COLORS });
+      } catch {
+        // ignore
+      }
+    } else {
+      playSoftClick();
+    }
+
+    commitStateWithTrophies(
+      (prev) => {
+        const mergedUnlocked = new Set([...prev.curiosUnlocked, ...setIds]);
+        const nextRecent = Array.from(new Set([...setIds, ...prev.recentCurioQuizIds])).slice(0, 12);
+        return {
+          ...prev,
+          dailyCurioQuizDate: todayStr,
+          dailyCurioQuizWon: res.won,
+          dailyCurioQuizSetIds: [],
+          recentCurioQuizIds: nextRecent,
+          curiosUnlocked: Array.from(mergedUnlocked),
+          coins: res.won ? prev.coins + 45 : prev.coins,
+          xp: res.won ? prev.xp + 30 : res.aborted ? prev.xp : prev.xp + 10,
+          bonusPacks: res.won ? [...prev.bonusPacks, "standard"] : prev.bonusPacks,
+        };
+      },
+      undefined,
+      res.won
+        ? t(lang, "Kvíz splněn! +45 🪙, +1 Písařská složka a +30 XP.", "Quiz won! +45 🪙, +1 Scribal Quire & +30 XP.")
+        : res.aborted
+          ? t(lang, "Dnešní kvíz ze zajímavostí byl ukončen.", "Today's curiosity quiz ended.")
+          : t(lang, "Kvíz dokončen (+10 XP za čtení).", "Quiz finished (+10 XP for reading)."),
+      true
+    );
   };
 
   const handleShowOnAtlas = (card: Card) => {
@@ -1242,6 +1374,9 @@ export default function QuilldropApp() {
                   onPlayQuest={handlePlayQuest}
                   onClaimDailyChest={handleClaimDailyChest}
                   onNextCurio={handleNextCurio}
+                  onStartCurioQuiz={handleStartCurioQuiz}
+                  curioQuizDoneToday={curioQuizDoneToday}
+                  curioQuizWonToday={curioQuizWonToday}
                   onGoToGallery={() => {
                     setGuildSubTab("gallery");
                     switchTab("profile");
@@ -1399,7 +1534,18 @@ export default function QuilldropApp() {
           puzzle={state.puzzle}
           gallery={state.gallery}
           illuminations={illuminations}
+          rollover={dailyRolloverOutcome}
           onClose={handleCloseDailyPopup}
+        />
+      )}
+
+      {curioQuizSet && (
+        <CurioQuizModal
+          curios={curioQuizSet}
+          lang={lang}
+          onCurioRead={handleMarkCurioRead}
+          onComplete={handleCompleteCurioQuiz}
+          onClose={() => setCurioQuizSet(null)}
         />
       )}
 

@@ -17,11 +17,11 @@ let syncPromise: Promise<void> | null = null;
 /**
  * Synchronizace s autoritativním serverovým časem (/api/time).
  */
-export async function syncServerTime(): Promise<void> {
+export async function syncServerTime(force = false): Promise<void> {
   if (typeof window === "undefined") return;
-  if (syncPromise) return syncPromise;
+  if (syncPromise && !force) return syncPromise;
 
-  syncPromise = (async () => {
+  const p = (async () => {
     try {
       const t0 = performance.now();
       const res = await fetch("/api/time", {
@@ -40,7 +40,8 @@ export async function syncServerTime(): Promise<void> {
     }
   })();
 
-  return syncPromise;
+  syncPromise = p;
+  return p;
 }
 
 /**

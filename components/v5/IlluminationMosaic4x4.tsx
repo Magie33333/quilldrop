@@ -17,6 +17,7 @@ export default function IlluminationMosaic4x4({
   streak,
   gallery = [],
   illuminations = DEFAULT_ILLUMINATIONS,
+  forcedIllumination = null,
   lang = "cs",
   embedded = false,
   onOpenGallery,
@@ -25,12 +26,13 @@ export default function IlluminationMosaic4x4({
   streak: number;
   gallery?: string[];
   illuminations?: IlluminationMosaicItem[];
+  forcedIllumination?: IlluminationMosaicItem | null;
   lang?: Language;
   embedded?: boolean;
   onOpenGallery?: () => void;
 }) {
   const catalog = illuminations.length > 0 ? illuminations : DEFAULT_ILLUMINATIONS;
-  const illum = getActiveIllumination(streak, catalog, gallery);
+  const illum = forcedIllumination || getActiveIllumination(streak, catalog, gallery);
   const title = getIlluminationTitle(illum, lang);
   const origin = getIlluminationOrigin(illum, lang);
   const century = getIlluminationCentury(illum, lang);
@@ -81,7 +83,11 @@ export default function IlluminationMosaic4x4({
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <span style={{ fontSize: 12, color: "var(--ink-2)", fontWeight: 600 }}>
-          {t(lang, "Za každé denní přihlášení 1 čtverec.", "1 square revealed per daily login.")}
+          {t(
+            lang,
+            "1 čtverec za každé denní přihlášení · vynechání dne mozaiku vynuluje",
+            "1 tile per daily login · missing a day resets the mosaic"
+          )}
         </span>
         {onOpenGallery && (
           <button type="button" className="q5-btn q5-btn-ghost q5-btn-sm" onClick={onOpenGallery}>

@@ -90,6 +90,10 @@ export type V5State = {
   dailyGoals: DailyGoalsState;
   streakShields: number;
   dailyMosaicBoostBought: boolean;
+  dailyCurioQuizDate: string;
+  dailyCurioQuizWon: boolean;
+  dailyCurioQuizSetIds: string[];
+  recentCurioQuizIds: string[];
 };
 
 export type LiveProfile = {
@@ -105,6 +109,7 @@ export type LiveProfile = {
   motto_card_id?: string | null;
   trophies?: string[];
   bonus_packs?: PackQuality[];
+  last_played_date?: string | null;
   created_at?: string;
 };
 
@@ -438,6 +443,10 @@ export function createEmptyPlayerState(todayStr?: string): V5State {
     },
     streakShields: 0,
     dailyMosaicBoostBought: false,
+    dailyCurioQuizDate: "",
+    dailyCurioQuizWon: false,
+    dailyCurioQuizSetIds: [],
+    recentCurioQuizIds: [],
   };
 }
 
@@ -494,6 +503,10 @@ export function createGuestState(cards: Card[], todayStr?: string): V5State {
     },
     streakShields: 0,
     dailyMosaicBoostBought: false,
+    dailyCurioQuizDate: "",
+    dailyCurioQuizWon: false,
+    dailyCurioQuizSetIds: [],
+    recentCurioQuizIds: [],
   };
 
   const preEvaluated = evaluateNewTrophies(base, cards);
@@ -540,19 +553,48 @@ export function advanceMosaic(
   };
 }
 
-export function applyDailyRollover(
+export type DailyRolloverOutcome = {
+  nextState: V5State;
+  kind: "same-day" | "continued" | "shielded" | "broken";
+  missedDays: number;
+  previousStreak: number;
+  previousPuzzle: number;
+  shieldsUsed: number;
+  completedIllumination: IlluminationMosaicItem | null;
+};
+
+export function applyDailyRolloverDetailed(
   state: V5State,
   todayIso: string,
   illuminationsList: IlluminationMosaicItem[] = DEFAULT_ILLUMINATIONS
-): V5State {
+): DailyRolloverOutcome {
   const prevDays = parseLocalIsoDays(state.lastDate);
   const currDays = parseLocalIsoDays(todayIso);
   if (!prevDays || !currDays) {
-    return state.lastDate === todayIso ? state : { ...state, lastDate: todayIso };
+    const fixed = state.lastDate === todayIso ? state : { ...state, lastDate: todayIso };
+    return {
+      nextState: fixed,
+      kind: "same-day",
+      missedDays: 0,
+      previousStreak: state.streak,
+      previousPuzzle: state.puzzle,
+      shieldsUsed: 0,
+      completedIllumination: null,
+    };
   }
   const diff = currDays - prevDays;
   // Ochrana proti posunu hodin dozadu – neresetujeme limity ani sérii
-  if (diff <= 0) return state;
+  if (diff <= 0) {
+    return {
+      nextState: state,
+      kind: "same-day",
+      missedDays: 0,
+      previousStreak: state.streak,
+      previousPuzzle: state.puzzle,
+      shieldsUsed: 0,
+      completedIllumination: null,
+    };
+  }
 
   let next: V5State = {
     ...state,
@@ -569,26 +611,67 @@ export function applyDailyRollover(
       claimedDailyChest: false,
     },
     dailyMosaicBoostBought: false,
+    dailyCurioQuizSetIds: [],
+    dailyCurioQuizWon: false,
     lastDate: todayIso,
   };
 
   if (diff === 1) {
     next = { ...next, streak: Math.max(1, state.streak) + 1 };
-    next = advanceMosaic(next, illuminationsList).nextState;
-  } else if (diff > 1) {
-    if ((state.streakShields || 0) > 0) {
-      next = {
-        ...next,
-        streak: Math.max(1, state.streak),
-        streakShields: Math.max(0, (state.streakShields || 0) - 1),
-      };
-      next = advanceMosaic(next, illuminationsList).nextState;
-    } else {
-      next = { ...next, streak: 1, puzzle: 1 };
-    }
+    const adv = advanceMosaic(next, illuminationsList);
+    return {
+      nextState: adv.nextState,
+      kind: "continued",
+      missedDays: 0,
+      previousStreak: state.streak,
+      previousPuzzle: state.puzzle,
+      shieldsUsed: 0,
+      completedIllumination: adv.completedIllumination,
+    };
   }
 
-  return next;
+  const missedDays = diff - 1;
+  const availableShields = Math.max(0, state.streakShields || 0);
+  if (availableShields >= missedDays) {
+    next = {
+      ...next,
+      streak: Math.max(1, state.streak) + 1,
+      streakShields: availableShields - missedDays,
+    };
+    const adv = advanceMosaic(next, illuminationsList);
+    return {
+      nextState: adv.nextState,
+      kind: "shielded",
+      missedDays,
+      previousStreak: state.streak,
+      previousPuzzle: state.puzzle,
+      shieldsUsed: missedDays,
+      completedIllumination: adv.completedIllumination,
+    };
+  }
+
+  // Vynechán alespoň jeden den bez ochrany série: nedokončená mozaika 4×4 se maže a začíná od 1/16
+  return {
+    nextState: {
+      ...next,
+      streak: 1,
+      puzzle: 1,
+    },
+    kind: "broken",
+    missedDays,
+    previousStreak: state.streak,
+    previousPuzzle: state.puzzle,
+    shieldsUsed: 0,
+    completedIllumination: null,
+  };
+}
+
+export function applyDailyRollover(
+  state: V5State,
+  todayIso: string,
+  illuminationsList: IlluminationMosaicItem[] = DEFAULT_ILLUMINATIONS
+): V5State {
+  return applyDailyRolloverDetailed(state, todayIso, illuminationsList).nextState;
 }
 
 function pickWeightedRarity(weights: Record<Rarity, number>): Rarity {

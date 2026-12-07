@@ -11,13 +11,14 @@ import {
 } from "@/app/security";
 import { supabase } from "@/lib/supabase";
 import {
-  applyDailyRollover,
+  applyDailyRolloverDetailed,
   createEmptyPlayerState,
   createGuestState,
   resolveAvatarSrc,
   type Card,
   type CardGift,
   type CardTrade,
+  type DailyRolloverOutcome,
   type GameKind,
   type LiveProfile,
   type Rarity,
@@ -379,29 +380,42 @@ export function getStateStorageKey(userId?: string): string {
   return userId ? `quilldrop-state-${userId}` : "quilldrop-state";
 }
 
-export function normalizeLoadedState(
+function createSameDayOutcome(state: V5State): DailyRolloverOutcome {
+  return {
+    nextState: state,
+    kind: "same-day",
+    missedDays: 0,
+    previousStreak: state.streak,
+    previousPuzzle: state.puzzle,
+    shieldsUsed: 0,
+    completedIllumination: null,
+  };
+}
+
+export function normalizeRawState(
   rawParsed: Partial<V5State> | null,
   cards: Card[],
   userId: string | undefined,
   todayStr: string,
   illuminations: IlluminationMosaicItem[],
   isGuest: boolean
-): { state: V5State; wasAuthentic: boolean } {
+): { state: V5State; wasAuthentic: boolean; hasSavedData: boolean } {
   const base = isGuest ? createGuestState(cards, todayStr) : createEmptyPlayerState(todayStr);
   const storedLang = getStoredLang();
   if (!rawParsed || typeof rawParsed !== "object") {
-    return { state: { ...base, lang: storedLang }, wasAuthentic: false };
+    return { state: { ...base, lang: storedLang }, wasAuthentic: false, hasSavedData: false };
   }
 
   const savedObj = rawParsed as Record<string, unknown>;
   const hasSig = typeof savedObj._sig === "string" && savedObj._sig.length > 0;
   const authentic = hasSig ? verifyStateSignature(savedObj, userId) : true;
   if (!authentic) {
-    return { state: { ...base, lang: storedLang }, wasAuthentic: false };
+    return { state: { ...base, lang: storedLang }, wasAuthentic: false, hasSavedData: true };
   }
 
   const parsed = rawParsed as Partial<V5State> & {
     lastPlayed?: string;
+    lastLoginDate?: string;
     dailyMarketPurchases?: { date?: string; standard?: number; refined?: number; masterwork?: number };
   };
 
@@ -409,7 +423,7 @@ export function normalizeLoadedState(
     ...base,
     ...parsed,
     collection: parsed.collection ? sanitizeCollection(parsed.collection, cards) : base.collection,
-    lastDate: parsed.lastDate || parsed.lastPlayed || base.lastDate,
+    lastDate: parsed.lastDate || parsed.lastLoginDate || parsed.lastPlayed || base.lastDate,
     marketPurchases: parsed.marketPurchases || {
       standard: parsed.dailyMarketPurchases?.standard || 0,
       refined: parsed.dailyMarketPurchases?.refined || 0,
@@ -434,6 +448,10 @@ export function normalizeLoadedState(
     bonusPacks: Array.isArray(parsed.bonusPacks) ? parsed.bonusPacks : [],
     streakShields: typeof parsed.streakShields === "number" ? parsed.streakShields : base.streakShields,
     dailyMosaicBoostBought: Boolean(parsed.dailyMosaicBoostBought),
+    dailyCurioQuizDate: typeof parsed.dailyCurioQuizDate === "string" ? parsed.dailyCurioQuizDate : "",
+    dailyCurioQuizWon: Boolean(parsed.dailyCurioQuizWon),
+    dailyCurioQuizSetIds: Array.isArray(parsed.dailyCurioQuizSetIds) ? parsed.dailyCurioQuizSetIds : [],
+    recentCurioQuizIds: Array.isArray(parsed.recentCurioQuizIds) ? parsed.recentCurioQuizIds : [],
     avatarArt: resolveAvatarSrc(parsed.avatarArt || base.avatarArt, illuminations),
     hasSeenTutorial:
       typeof parsed.hasSeenTutorial === "boolean" ? parsed.hasSeenTutorial : base.hasSeenTutorial,
@@ -442,9 +460,60 @@ export function normalizeLoadedState(
   };
 
   return {
-    state: applyDailyRollover(merged, todayStr, illuminations),
+    state: merged,
     wasAuthentic: true,
+    hasSavedData: true,
   };
+}
+
+export function normalizeLoadedState(
+  rawParsed: Partial<V5State> | null,
+  cards: Card[],
+  userId: string | undefined,
+  todayStr: string,
+  illuminations: IlluminationMosaicItem[],
+  isGuest: boolean
+): { state: V5State; wasAuthentic: boolean; rollover: DailyRolloverOutcome } {
+  const raw = normalizeRawState(rawParsed, cards, userId, todayStr, illuminations, isGuest);
+  if (!raw.wasAuthentic) {
+    return {
+      state: raw.state,
+      wasAuthentic: false,
+      rollover: createSameDayOutcome(raw.state),
+    };
+  }
+  const rollover = applyDailyRolloverDetailed(raw.state, todayStr, illuminations);
+  return {
+    state: rollover.nextState,
+    wasAuthentic: true,
+    rollover,
+  };
+}
+
+export function loadRawLocalSignedState(
+  userId: string | undefined,
+  cards: Card[],
+  todayStr: string,
+  illuminations: IlluminationMosaicItem[]
+): { state: V5State; wasAuthentic: boolean; hasSavedData: boolean } {
+  if (typeof window === "undefined") {
+    return {
+      state: userId ? createEmptyPlayerState(todayStr) : createGuestState(cards, todayStr),
+      wasAuthentic: false,
+      hasSavedData: false,
+    };
+  }
+  try {
+    const raw = localStorage.getItem(getStateStorageKey(userId));
+    const parsed = raw ? (JSON.parse(raw) as Partial<V5State>) : null;
+    return normalizeRawState(parsed, cards, userId, todayStr, illuminations, !userId);
+  } catch {
+    return {
+      state: userId ? createEmptyPlayerState(todayStr) : createGuestState(cards, todayStr),
+      wasAuthentic: false,
+      hasSavedData: false,
+    };
+  }
 }
 
 export function loadLocalSignedState(
@@ -452,23 +521,21 @@ export function loadLocalSignedState(
   cards: Card[],
   todayStr: string,
   illuminations: IlluminationMosaicItem[]
-): { state: V5State; wasAuthentic: boolean } {
-  if (typeof window === "undefined") {
+): { state: V5State; wasAuthentic: boolean; rollover: DailyRolloverOutcome } {
+  const raw = loadRawLocalSignedState(userId, cards, todayStr, illuminations);
+  if (!raw.wasAuthentic) {
     return {
-      state: userId ? createEmptyPlayerState(todayStr) : createGuestState(cards, todayStr),
+      state: raw.state,
       wasAuthentic: false,
+      rollover: createSameDayOutcome(raw.state),
     };
   }
-  try {
-    const raw = localStorage.getItem(getStateStorageKey(userId));
-    const parsed = raw ? (JSON.parse(raw) as Partial<V5State>) : null;
-    return normalizeLoadedState(parsed, cards, userId, todayStr, illuminations, !userId);
-  } catch {
-    return {
-      state: userId ? createEmptyPlayerState(todayStr) : createGuestState(cards, todayStr),
-      wasAuthentic: false,
-    };
-  }
+  const rollover = applyDailyRolloverDetailed(raw.state, todayStr, illuminations);
+  return {
+    state: rollover.nextState,
+    wasAuthentic: true,
+    rollover,
+  };
 }
 
 export function saveLocalSignedState(state: V5State, userId?: string): void {
@@ -581,6 +648,7 @@ export async function loadCloudUserData(
 ): Promise<{
   profile: LiveProfile;
   mergedState: V5State;
+  rollover: DailyRolloverOutcome;
   cloudUuids: Set<string>;
   pendingTrades: CardTrade[];
   pendingGifts: CardGift[];
@@ -621,12 +689,9 @@ export async function loadCloudUserData(
     profileRow = created;
   }
 
-  const { state: localState, wasAuthentic } = loadLocalSignedState(
-    user.id,
-    cards,
-    todayStr,
-    illuminations
-  );
+  const rawLocalRes = loadRawLocalSignedState(user.id, cards, todayStr, illuminations);
+  const rawLocalState = rawLocalRes.state;
+  const wasAuthentic = rawLocalRes.wasAuthentic;
 
   const cloudUuids = new Set<string>();
   const cloudCollection: Record<string | number, number> = {};
@@ -649,13 +714,23 @@ export async function loadCloudUserData(
     Object.keys(cloudCollection).length > 0
       ? cloudCollection
       : wasAuthentic
-        ? sanitizeCollection(localState.collection, cards)
+        ? sanitizeCollection(rawLocalState.collection, cards)
         : {};
 
   const cloudTrophies = Array.isArray(profileRow?.trophies) ? (profileRow.trophies as string[]) : [];
   const cloudBonusPacks = Array.isArray(profileRow?.bonus_packs)
     ? (profileRow.bonus_packs as PackQuality[])
     : [];
+
+  const cloudLastDate =
+    (typeof profileRow?.last_played_date === "string" && profileRow.last_played_date.slice(0, 10)) ||
+    (typeof profileRow?.updated_at === "string" && profileRow.updated_at.slice(0, 10)) ||
+    "";
+
+  const cloudPuzzleProgress =
+    profileRow?.puzzle_progress !== undefined && profileRow?.puzzle_progress !== null
+      ? Number(profileRow.puzzle_progress)
+      : 1;
 
   const cloudProfile: LiveProfile = {
     id: user.id,
@@ -668,35 +743,59 @@ export async function loadCloudUserData(
     xp: Number(profileRow?.xp) || 0,
     coins: profileRow?.coins !== undefined && profileRow?.coins !== null ? Number(profileRow.coins) : 50,
     streak: Number(profileRow?.streak) || 1,
-    puzzle_progress: Number(profileRow?.puzzle_progress) || 1,
+    puzzle_progress: cloudPuzzleProgress,
     avatar_id: profileRow?.avatar_id || null,
     role: profileRow?.role || "player",
     motto_card_id: profileRow?.motto_card_id || null,
     trophies: cloudTrophies,
     bonus_packs: cloudBonusPacks,
+    last_played_date: cloudLastDate || null,
     created_at: profileRow?.created_at,
   };
 
-  const mergedState: V5State = applyDailyRollover(
-    {
-      ...localState,
-      scribeName: cloudProfile.display_name,
-      collection: resolvedCollection,
-      xp: wasAuthentic ? Math.max(localState.xp, cloudProfile.xp) : cloudProfile.xp,
-      coins: profileRow ? cloudProfile.coins : localState.coins,
-      streak: wasAuthentic ? Math.max(localState.streak, cloudProfile.streak) : cloudProfile.streak,
-      puzzle: wasAuthentic ? Math.max(localState.puzzle, cloudProfile.puzzle_progress) : cloudProfile.puzzle_progress,
-      bonusPacks: cloudBonusPacks.length > 0 ? cloudBonusPacks : localState.bonusPacks,
-      trophies:
-        cloudTrophies.length > 0
-          ? Array.from(new Set([...localState.trophies, ...cloudTrophies]))
-          : localState.trophies,
-      avatarArt: resolveAvatarSrc(cloudProfile.avatar_id || localState.avatarArt, illuminations),
-      mottoCardId: cloudProfile.motto_card_id || localState.mottoCardId || null,
-    },
-    todayStr,
-    illuminations
-  );
+  // Určíme směrodatné datum před přechodem dne (nikdy Math.max přes zastaralý streak)
+  const localValid = rawLocalRes.hasSavedData && wasAuthentic;
+  let preLastDate = cloudLastDate || rawLocalState.lastDate || todayStr;
+  let preStreak = cloudProfile.streak;
+  let prePuzzle = cloudProfile.puzzle_progress;
+
+  if (cloudLastDate && (!localValid || cloudLastDate > rawLocalState.lastDate)) {
+    preLastDate = cloudLastDate;
+    preStreak = cloudProfile.streak;
+    prePuzzle = cloudProfile.puzzle_progress;
+  } else if (localValid && (!cloudLastDate || rawLocalState.lastDate > cloudLastDate)) {
+    preLastDate = rawLocalState.lastDate;
+    preStreak = rawLocalState.streak;
+    prePuzzle = rawLocalState.puzzle;
+  } else if (localValid) {
+    preLastDate = rawLocalState.lastDate || cloudLastDate || todayStr;
+    preStreak = Math.max(rawLocalState.streak, cloudProfile.streak);
+    prePuzzle =
+      rawLocalState.puzzle === 0 || cloudProfile.puzzle_progress === 0
+        ? 0
+        : Math.max(rawLocalState.puzzle, cloudProfile.puzzle_progress);
+  }
+
+  const preRolloverState: V5State = {
+    ...rawLocalState,
+    scribeName: cloudProfile.display_name,
+    collection: resolvedCollection,
+    xp: wasAuthentic ? Math.max(rawLocalState.xp, cloudProfile.xp) : cloudProfile.xp,
+    coins: profileRow ? cloudProfile.coins : rawLocalState.coins,
+    streak: preStreak,
+    puzzle: prePuzzle,
+    lastDate: preLastDate,
+    bonusPacks: cloudBonusPacks.length > 0 ? cloudBonusPacks : rawLocalState.bonusPacks,
+    trophies:
+      cloudTrophies.length > 0
+        ? Array.from(new Set([...rawLocalState.trophies, ...cloudTrophies]))
+        : rawLocalState.trophies,
+    avatarArt: resolveAvatarSrc(cloudProfile.avatar_id || rawLocalState.avatarArt, illuminations),
+    mottoCardId: cloudProfile.motto_card_id || rawLocalState.mottoCardId || null,
+  };
+
+  const rollover = applyDailyRolloverDetailed(preRolloverState, todayStr, illuminations);
+  const mergedState = rollover.nextState;
 
   const [tradesRes, giftsRes] = await Promise.all([
     supabase
@@ -716,6 +815,7 @@ export async function loadCloudUserData(
   return {
     profile: cloudProfile,
     mergedState,
+    rollover,
     cloudUuids,
     pendingTrades: (tradesRes.data as CardTrade[] | null) || [],
     pendingGifts: (giftsRes.data as CardGift[] | null) || [],
