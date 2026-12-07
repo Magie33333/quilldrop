@@ -5,7 +5,8 @@ import { getIlluminationTitle, type IlluminationMosaicItem } from "@/app/data/il
 import type { Language } from "@/app/data/translations";
 import IlluminationMosaic4x4 from "./IlluminationMosaic4x4";
 import ModalFrame from "./ModalFrame";
-import { czPlural, PACK_META, t, type DailyRolloverOutcome } from "./model";
+import { RewardStrip } from "./RewardPills";
+import { czPlural, t, type DailyRolloverOutcome } from "./model";
 
 export default function DailyPieceModal({
   lang = "cs",
@@ -105,10 +106,13 @@ export default function DailyPieceModal({
               <p>
                 {t(
                   lang,
-                  `Uloženo do Galerie · Odměna: +${completedIllum.rewardXp || 200} XP a +1 ${PACK_META[completedIllum.rewardPack].labelCs}.`,
-                  `Added to Gallery · Reward: +${completedIllum.rewardXp || 200} XP and +1 ${PACK_META[completedIllum.rewardPack].labelEn}.`
+                  "Uloženo do Galerie — nová odměna připsána na účet:",
+                  "Added to Gallery — reward credited to your account:"
                 )}
               </p>
+              <div style={{ marginTop: 6 }}>
+                <RewardStrip xp={completedIllum.rewardXp || 200} pack={completedIllum.rewardPack} size="sm" lang={lang} />
+              </div>
             </div>
           </div>
         )}

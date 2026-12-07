@@ -4,7 +4,7 @@
 import type { User } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Award,
   Coins,
@@ -64,6 +64,7 @@ import PackOpeningModal from "./PackOpeningModal";
 import PlayerProfileModal from "./PlayerProfileModal";
 import QuestSessionModal from "./QuestSessionModal";
 import QuilldropLogo from "./QuilldropLogo";
+import { formatCoinsLabel, RewardStrip } from "./RewardPills";
 import TradeModal from "./TradeModal";
 import TradeReviewModal from "./TradeReviewModal";
 import {
@@ -157,6 +158,23 @@ export default function QuilldropApp() {
   const [guildSubTab, setGuildSubTab] = useState<GuildSubTab>("overview");
   const [soundOn, setSoundOn] = useState(true);
   const [toast, setToast] = useState("");
+  const [rewardBanner, setRewardBanner] = useState<{
+    id: number;
+    title: string;
+    subtitle?: string;
+    xp?: number;
+    coins?: number;
+    pack?: PackQuality;
+    packCount?: number;
+    tone?: "gold" | "emerald" | "lapis";
+  } | null>(null);
+  const [hudDelta, setHudDelta] = useState<{
+    id: number;
+    xp?: number;
+    coins?: number;
+    packs?: number;
+  } | null>(null);
+  const rewardAnimIdRef = useRef(0);
   const [showHowTo, setShowHowTo] = useState(false);
   const [inspectedCard, setInspectedCard] = useState<Card | null>(null);
   const [atlasFocusPlaceId, setAtlasFocusPlaceId] = useState<string | null>(null);
@@ -454,6 +472,18 @@ export default function QuilldropApp() {
     return () => clearTimeout(id);
   }, [toast]);
 
+  useEffect(() => {
+    if (!rewardBanner) return;
+    const timer = setTimeout(() => setRewardBanner(null), 3800);
+    return () => clearTimeout(timer);
+  }, [rewardBanner]);
+
+  useEffect(() => {
+    if (!hudDelta) return;
+    const timer = setTimeout(() => setHudDelta(null), 2200);
+    return () => clearTimeout(timer);
+  }, [hudDelta]);
+
   const lang = state.lang;
   const totalPacksAvailable = state.dailyPacksLeft + state.bonusPacks.length;
   const pendingSocialCount = pendingTrades.length + pendingGifts.length;
@@ -482,11 +512,26 @@ export default function QuilldropApp() {
     producer: (prev: V5State) => V5State,
     extraContext?: { loupeMaxUsed?: boolean; gameMode?: string; accuracy?: number; packQuality?: string },
     explicitToast?: string,
-    flushImmediately = false
+    flushImmediately = false,
+    rewardMeta?: {
+      title?: string;
+      subtitle?: string;
+      pack?: PackQuality;
+      packCount?: number;
+      tone?: "gold" | "emerald" | "lapis";
+      isPurchase?: boolean;
+    }
   ) => {
     let computedSnapshot: V5State | null = null;
     let pendingToastMsg = "";
     let pendingFanfareRarity: "Legendary" | "Epic" | null = null;
+    let pendingDeltaXp = 0;
+    let pendingDeltaCoins = 0;
+    let pendingDeltaPacks = 0;
+    let pendingPackQuality: PackQuality | undefined;
+    let pendingBannerTitle = "";
+    let pendingBannerSubtitle = "";
+    let pendingBannerTone: "gold" | "emerald" | "lapis" = rewardMeta?.tone || "gold";
 
     setState((prev) => {
       const next = producer(prev);
@@ -507,13 +552,31 @@ export default function QuilldropApp() {
         }
       }
 
+      pendingDeltaXp = Math.max(0, finalXp - prev.xp);
+      pendingDeltaCoins = Math.max(0, next.coins - prev.coins);
+      const addedPacks = finalBonusPacks.length - prev.bonusPacks.length;
+      pendingDeltaPacks = !rewardMeta?.isPurchase && addedPacks > 0 ? addedPacks : 0;
+
       if (unlocked.length > 0) {
         const firstT = unlocked[0];
         pendingFanfareRarity = "Legendary";
-        pendingToastMsg = `🏆 ${t(next.lang, "Nová trofej", "Trophy Unlocked")}: ${next.lang === "en" ? firstT.title_en : firstT.title} (+${bonusXp} XP)`;
+        pendingBannerTitle = `🏆 ${t(next.lang, "Nová trofej", "Trophy Unlocked")}: ${next.lang === "en" ? firstT.title_en : firstT.title}`;
+        pendingBannerSubtitle = rewardMeta?.title || "";
+        pendingBannerTone = "emerald";
+        pendingPackQuality = levelUps > 0 ? "masterwork" : rewardMeta?.pack;
       } else if (levelUps > 0) {
         pendingFanfareRarity = "Epic";
-        pendingToastMsg = `⭐ ${t(next.lang, `Úroveň ${finalLevel}! Získal jsi Královský kodex!`, `Level ${finalLevel}! Royal Codex earned!`)}`;
+        pendingBannerTitle = `⭐ ${t(next.lang, `Nová úroveň ${finalLevel}!`, `Reached Level ${finalLevel}!`)}`;
+        pendingBannerSubtitle = rewardMeta?.title || t(next.lang, "Odměna: Královský kodex zdarma", "Reward: Free Royal Codex");
+        pendingBannerTone = "lapis";
+        pendingPackQuality = "masterwork";
+      } else if (rewardMeta?.title) {
+        pendingBannerTitle = rewardMeta.title;
+        pendingBannerSubtitle = rewardMeta.subtitle || "";
+        pendingPackQuality = rewardMeta.pack || (pendingDeltaPacks > 0 ? finalBonusPacks[finalBonusPacks.length - 1] : undefined);
+      } else if (!rewardMeta?.isPurchase && (pendingDeltaXp > 0 || pendingDeltaCoins > 0 || pendingDeltaPacks > 0)) {
+        pendingBannerTitle = t(next.lang, "Odměna připsána!", "Reward Earned!");
+        pendingPackQuality = rewardMeta?.pack || (pendingDeltaPacks > 0 ? finalBonusPacks[finalBonusPacks.length - 1] : undefined);
       } else if (explicitToast) {
         pendingToastMsg = explicitToast;
       }
@@ -530,7 +593,38 @@ export default function QuilldropApp() {
 
     queueMicrotask(() => {
       if (pendingFanfareRarity) playTriumphFanfare(pendingFanfareRarity);
-      if (pendingToastMsg) setToast(pendingToastMsg);
+      if (pendingDeltaXp > 0 || pendingDeltaCoins > 0 || pendingDeltaPacks > 0) {
+        rewardAnimIdRef.current += 1;
+        const animId = rewardAnimIdRef.current;
+        setHudDelta({
+          id: animId,
+          xp: pendingDeltaXp || undefined,
+          coins: pendingDeltaCoins || undefined,
+          packs: pendingDeltaPacks || undefined,
+        });
+        if (pendingBannerTitle) {
+          setRewardBanner({
+            id: animId,
+            title: pendingBannerTitle,
+            subtitle: pendingBannerSubtitle || undefined,
+            xp: pendingDeltaXp || undefined,
+            coins: pendingDeltaCoins || undefined,
+            pack: pendingPackQuality,
+            packCount: rewardMeta?.packCount || (pendingDeltaPacks > 0 ? pendingDeltaPacks : undefined),
+            tone: pendingBannerTone,
+          });
+        }
+      } else if (pendingBannerTitle) {
+        rewardAnimIdRef.current += 1;
+        setRewardBanner({
+          id: rewardAnimIdRef.current,
+          title: pendingBannerTitle,
+          subtitle: pendingBannerSubtitle || undefined,
+          tone: pendingBannerTone,
+        });
+      } else if (pendingToastMsg) {
+        setToast(pendingToastMsg);
+      }
       if (flushImmediately && computedSnapshot) void flushCloudSync(computedSnapshot);
     });
   };
@@ -556,6 +650,9 @@ export default function QuilldropApp() {
   ) => {
     if (committedSessionIdRef.current === sessionId) return;
     committedSessionIdRef.current = sessionId;
+
+    const dupCoinsTotal = slots.reduce((s, x) => s + x.refundCoins, 0);
+    const newCardsCount = slots.filter((s) => s.isNew).length;
 
     commitStateWithTrophies(
       (prev) => {
@@ -587,7 +684,15 @@ export default function QuilldropApp() {
       },
       { packQuality: quality },
       undefined,
-      true
+      true,
+      {
+        title: t(lang, "Balíček rozpečetěn!", "Bundle Unsealed!"),
+        subtitle:
+          dupCoinsTotal > 0
+            ? t(lang, `${newCardsCount} nových karet · duplikáty proměněny na zlaťáky`, `${newCardsCount} new cards · duplicates turned into coins`)
+            : t(lang, `${newCardsCount} nových kolofonů do sbírky`, `${newCardsCount} new colophons added`),
+        tone: "gold",
+      }
     );
   };
 
@@ -627,10 +732,11 @@ export default function QuilldropApp() {
       undefined,
       t(
         lang,
-        `Koupen balíček ${meta.labelCs} (-${price} 🪙) na tvůj stůl.`,
-        `Bought ${meta.labelEn} (-${price} 🪙).`
+        `Koupen balíček ${meta.labelCs} (-${price} zlaťáků) na tvůj stůl.`,
+        `Bought ${meta.labelEn} (-${price} coins).`
       ),
-      true
+      true,
+      { isPurchase: true }
     );
   };
 
@@ -675,10 +781,11 @@ export default function QuilldropApp() {
       undefined,
       t(
         lang,
-        `Zakoupeno: ${item.labelCs} (-${item.price} 🪙).`,
-        `Purchased: ${item.labelEn} (-${item.price} 🪙).`
+        `Zakoupeno: ${item.labelCs} (-${item.price} zlaťáků).`,
+        `Purchased: ${item.labelEn} (-${item.price} coins).`
       ),
-      true
+      true,
+      { isPurchase: true }
     );
   };
 
@@ -729,7 +836,16 @@ export default function QuilldropApp() {
         loupeMaxUsed: res.loupeUsed10x,
       },
       undefined,
-      true
+      true,
+      {
+        title: res.won
+          ? res.isPractice
+            ? t(lang, "Trénink dokončen!", "Practice Complete!")
+            : t(lang, "Výzva splněna!", "Challenge Complete!")
+          : t(lang, "Odměna za snahu", "Effort Rewarded"),
+        pack: !res.isPractice && res.won ? res.rewardPack : undefined,
+        tone: res.won ? "emerald" : "lapis",
+      }
     );
   };
 
@@ -757,8 +873,13 @@ export default function QuilldropApp() {
         dailyGoals: { ...prev.dailyGoals, claimedDailyChest: true },
       }),
       undefined,
-      t(lang, "🎁 Denní truhla otevřena: +50 🪙 a +40 XP!", "🎁 Daily Chest Claimed: +50 🪙 & +40 XP!"),
-      true
+      undefined,
+      true,
+      {
+        title: t(lang, "Denní truhla otevřena!", "Daily Chest Claimed!"),
+        subtitle: t(lang, "Všechny 3 dnešní cíle splněny", "All 3 daily goals completed"),
+        tone: "gold",
+      }
     );
   };
 
@@ -864,12 +985,19 @@ export default function QuilldropApp() {
         };
       },
       undefined,
-      res.won
-        ? t(lang, "Kvíz splněn! +45 🪙, +1 Písařská složka a +30 XP.", "Quiz won! +45 🪙, +1 Scribal Quire & +30 XP.")
-        : res.aborted
-          ? t(lang, "Dnešní kvíz ze zajímavostí byl ukončen.", "Today's curiosity quiz ended.")
-          : t(lang, "Kvíz dokončen (+10 XP za čtení).", "Quiz finished (+10 XP for reading)."),
-      true
+      res.aborted
+        ? t(lang, "Dnešní kvíz ze zajímavostí byl ukončen.", "Today's curiosity quiz ended.")
+        : undefined,
+      true,
+      res.aborted
+        ? undefined
+        : {
+            title: res.won
+              ? t(lang, "Denní kvíz splněn!", "Daily Quiz Solved!")
+              : t(lang, "Odměna za čtení", "Reading Reward"),
+            pack: res.won ? "standard" : undefined,
+            tone: res.won ? "emerald" : "lapis",
+          }
     );
   };
 
@@ -890,8 +1018,12 @@ export default function QuilldropApp() {
           xp: prev.xp + 50,
         }),
         undefined,
-        t(lang, "Průvodce dokončen! +50 XP do profilu.", "Guide complete! +50 XP earned."),
-        true
+        undefined,
+        true,
+        {
+          title: t(lang, "Průvodce dokončen!", "Guide Complete!"),
+          tone: "lapis",
+        }
       );
     }
     setShowHowTo(false);
@@ -1329,21 +1461,50 @@ export default function QuilldropApp() {
                   <Shield size={12} color="#2557A7" style={{ marginLeft: 2 }} />
                 )}
               </span>
-              <span className="q5-pill gold" title={t(lang, "Cechovní zlaťáky", "Guild Coins")}>
-                <Coins size={14} /> {state.coins}
-              </span>
-              <span className="q5-pill lapis" title={t(lang, "Úroveň písaře", "Scribe Level")}>
-                Lv.{levelInfo.level}
-                <span className="q5-hud-xp-text"> · {state.xp} XP</span>
-              </span>
-              <button
-                type="button"
-                className="q5-pill"
-                style={{ cursor: "pointer" }}
-                onClick={() => switchTab("packs")}
-              >
-                <ScrollText size={14} color="#C93B2B" /> {totalPacksAvailable}×
-              </button>
+              <div className="q5-hud-pill-wrap">
+                <span
+                  className={`q5-pill gold ${hudDelta?.coins ? "is-reward-pop" : ""}`}
+                  title={t(lang, "Cechovní zlaťáky", "Guild Coins")}
+                >
+                  <Coins size={14} /> {state.coins}
+                </span>
+                {hudDelta?.coins ? (
+                  <span key={`c-${hudDelta.id}`} className="q5-hud-float is-coins">
+                    {formatCoinsLabel(hudDelta.coins, lang, true)}
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="q5-hud-pill-wrap">
+                <span
+                  className={`q5-pill lapis ${hudDelta?.xp ? "is-reward-pop" : ""}`}
+                  title={t(lang, "Úroveň písaře", "Scribe Level")}
+                >
+                  Lv.{levelInfo.level}
+                  <span className="q5-hud-xp-text"> · {state.xp} XP</span>
+                </span>
+                {hudDelta?.xp ? (
+                  <span key={`x-${hudDelta.id}`} className="q5-hud-float is-xp">
+                    +{hudDelta.xp} XP
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="q5-hud-pill-wrap">
+                <button
+                  type="button"
+                  className={`q5-pill ${hudDelta?.packs ? "is-reward-pop" : ""}`}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => switchTab("packs")}
+                >
+                  <ScrollText size={14} color="#C93B2B" /> {totalPacksAvailable}×
+                </button>
+                {hudDelta?.packs ? (
+                  <span key={`p-${hudDelta.id}`} className="q5-hud-float is-pack">
+                    +{hudDelta.packs}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <button
@@ -1676,6 +1837,33 @@ export default function QuilldropApp() {
       )}
 
       {showHowTo && <HowToPlayModal lang={lang} onClose={handleCloseHowTo} />}
+
+      <AnimatePresence>
+        {rewardBanner && (
+          <motion.div
+            key={rewardBanner.id}
+            className={`q5-reward-toast tone-${rewardBanner.tone || "gold"}`}
+            initial={{ opacity: 0, y: -16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 420, damping: 28 }}
+          >
+            <div className="q5-reward-toast-head">
+              <strong>{rewardBanner.title}</strong>
+              {rewardBanner.subtitle && <span>{rewardBanner.subtitle}</span>}
+            </div>
+            <RewardStrip
+              xp={rewardBanner.xp}
+              coins={rewardBanner.coins}
+              pack={rewardBanner.pack}
+              packCount={rewardBanner.packCount}
+              size="sm"
+              tone="dark"
+              lang={lang}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {toast && (
         <div className={`q5-toast ${packSession || questSession || inspectedCard ? "is-top" : ""}`}>

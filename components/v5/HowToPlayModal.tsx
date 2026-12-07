@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { BookOpen, Grid3X3, Sparkles } from "lucide-react";
+import { BookOpen, Coins, Grid3X3, Sparkles } from "lucide-react";
 import type { Language } from "@/app/data/translations";
 import ModalFrame from "./ModalFrame";
 import { t } from "./model";
@@ -30,8 +30,8 @@ export default function HowToPlayModal({
       title: t(lang, "2. Splň denní výzvy", "2. Complete Daily Challenges"),
       body: t(
         lang,
-        "Vyřeš krátké 3krokové lekce (Nálada písaře, Šifry a písmo) nebo Paleografickou lupu s 10× přiblížením. Za výhru dostaneš XP, zlaťáky a další balíčky.",
-        "Play quick 3-step lessons or the 10× Paleographic Loupe to earn XP, coins, and rarer card bundles."
+        "Vyřeš krátké výzvy (Nálada písaře, Šifry a písmo) nebo Paleografickou lupu s 10× přiblížením. Za výhru dostaneš XP, zlaťáky i vzácnější balíčky.",
+        "Complete short challenges or the 10× Paleographic Loupe to earn XP, gold coins, and rarer card bundles."
       ),
     },
     {
@@ -122,6 +122,39 @@ export default function HowToPlayModal({
             </div>
           );
         })}
+
+        <div className="q5-howto-economy">
+          <div className="q5-howto-eco-col">
+            <div className="q5-howto-eco-head xp">
+              <Sparkles size={14} /> {t(lang, "Za co získáš XP (úrovně)", "How you earn XP (levels)")}
+            </div>
+            <ul>
+              <li>{t(lang, "Rozpečetění balíčku: +25 XP", "Unseal a bundle: +25 XP")}</li>
+              <li>{t(lang, "Výzvy & lupa: +45 / +70 / +110 XP", "Challenges & loupe: +45 / +70 / +110 XP")}</li>
+              <li>{t(lang, "Denní kvíz (5 faktů): +30 XP (+10 XP za pokus)", "Daily 5-fact quiz: +30 XP (+10 XP try)")}</li>
+              <li>{t(lang, "Denní truhla (3 cíle): +40 XP", "Daily chest (3 goals): +40 XP")}</li>
+              <li>{t(lang, "Trofeje, Cech (směny/dary) a 16/16 iluminace", "Trophies, Guild trades/gifts & 16/16 mosaic")}</li>
+            </ul>
+            <p className="q5-howto-eco-note">
+              {t(lang, "Každá nová úroveň ti zdarma přidá +1 Královský kodex.", "Every level-up awards a free Royal Codex.")}
+            </p>
+          </div>
+
+          <div className="q5-howto-eco-col">
+            <div className="q5-howto-eco-head coins">
+              <Coins size={14} /> {t(lang, "Za co získáš zlaťáky", "How you earn gold coins")}
+            </div>
+            <ul>
+              <li>{t(lang, "Duplikáty v balíčcích: +15 až +180 podle vzácnosti", "Duplicate cards: +15 to +180 by rarity")}</li>
+              <li>{t(lang, "Denní truhla (3 cíle): +50", "Daily chest (3 goals): +50")}</li>
+              <li>{t(lang, "Denní kvíz (5 faktů): +45 + balíček", "Daily 5-fact quiz: +45 + bundle")}</li>
+              <li>{t(lang, "Výzvy & lupa: +25 / +35 / +50 (trénink +10)", "Challenges & loupe: +25 / +35 / +50 (practice +10)")}</li>
+            </ul>
+            <p className="q5-howto-eco-note">
+              {t(lang, "Zlaťáky utratíš ve Stacionáři za balíčky a ochranné štíty.", "Spend coins in the Stationer on bundles and shields.")}
+            </p>
+          </div>
+        </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: 4 }}>
           <button type="button" className="q5-btn q5-btn-emerald" onClick={onClose}>

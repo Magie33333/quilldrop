@@ -32,6 +32,7 @@ import type { PackQuality } from "@/app/levels";
 import BundleArt from "./BundleArt";
 import CardArt, { resolveCardFullImageUrls } from "./CardArt";
 import ModalFrame from "./ModalFrame";
+import { RewardStrip } from "./RewardPills";
 import { computeTranscriptionSimilarity, PACK_META, t, type Card, type GameKind } from "./model";
 
 const MAX_PALEO_ATTEMPTS = 5;
@@ -392,10 +393,14 @@ export default function QuestSessionModal({
               : t(lang, "Nevadí, při příštím pokusu to půjde lépe.", "No worries, you'll nail it next time.")}
           </p>
 
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center", alignItems: "center" }}>
             <span className="q5-pill emerald">🎯 {finalAccuracy}% {t(lang, "přesnost", "accuracy")}</span>
-            <span className="q5-pill lapis">+{isPractice ? (sessionWon ? 15 : 5) : sessionWon ? baseXp : 15} XP</span>
-            <span className="q5-pill gold">+{isPractice ? (sessionWon ? 10 : 0) : sessionWon ? baseCoins : 5} 🪙</span>
+            <RewardStrip
+              xp={isPractice ? (sessionWon ? 15 : 5) : sessionWon ? baseXp : 15}
+              coins={isPractice ? (sessionWon ? 10 : 0) : sessionWon ? baseCoins : 5}
+              size="sm"
+              lang={lang}
+            />
           </div>
 
           {!isPractice && sessionWon && (

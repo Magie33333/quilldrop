@@ -10,6 +10,7 @@ import type { Language } from "@/app/data/translations";
 import type { PackQuality } from "@/app/levels";
 import BundleArt from "../BundleArt";
 import IlluminationMosaic4x4 from "../IlluminationMosaic4x4";
+import { RewardBadge, RewardStrip } from "../RewardPills";
 import { czPlural, MAX_DAILY_FREE_PACKS, MAX_DAILY_GAMES, PACK_META, t, type GameKind, type V5State } from "../model";
 
 const TIERS: PackQuality[] = ["standard", "refined", "masterwork"];
@@ -92,8 +93,9 @@ export default function PathScreen({
     title: string;
     diff: string;
     desc: string;
-    rewardPackLabel: string;
-    rewardXp: string;
+    rewardPack: PackQuality;
+    rewardXp: number;
+    rewardCoins: number;
   }[] = [
     {
       kind: "mood",
@@ -102,8 +104,9 @@ export default function PathScreen({
       title: t(lang, "Nálada písaře", "Scribe's Mood"),
       diff: t(lang, "Snadná", "Easy"),
       desc: t(lang, "Urči vyznění autentického středověkého kolofonu.", "Identify the tone of an authentic medieval colophon."),
-      rewardPackLabel: t(lang, "+1 Písařská složka", "+1 Scribal Quire"),
-      rewardXp: "+45 XP",
+      rewardPack: "standard",
+      rewardXp: 45,
+      rewardCoins: 25,
     },
     {
       kind: "cipher",
@@ -112,8 +115,9 @@ export default function PathScreen({
       title: t(lang, "Šifry a písmo", "Ciphers & Scripts"),
       diff: t(lang, "Pokročilá", "Medium"),
       desc: t(lang, "Rozlušti šifru nebo urči původ rukopisu.", "Crack a cipher or trace script origin."),
-      rewardPackLabel: t(lang, "+1 Učencův svazek", "+1 Scholar's Bundle"),
-      rewardXp: "+70 XP",
+      rewardPack: "refined",
+      rewardXp: 70,
+      rewardCoins: 35,
     },
     {
       kind: "paleo",
@@ -122,8 +126,9 @@ export default function PathScreen({
       title: t(lang, "Paleografická lupa", "Paleographic Loupe"),
       diff: t(lang, "Expertní", "Hard"),
       desc: t(lang, "Přepiš latinskou řádku přímo pod 10× lupou.", "Transcribe Latin lines with the 10× loupe."),
-      rewardPackLabel: t(lang, "+1 Královský kodex", "+1 Royal Codex"),
-      rewardXp: "+110 XP",
+      rewardPack: "masterwork",
+      rewardXp: 110,
+      rewardCoins: 50,
     },
   ];
 
@@ -203,21 +208,28 @@ export default function PathScreen({
               </div>
 
               {effectiveCount > 0 ? (
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
-                  <button
-                    type="button"
-                    className="q5-btn q5-btn-wax"
-                    onClick={() => onOpenPack(effectiveTier, effectiveSource)}
-                  >
-                    <PackageOpen size={17} /> {t(lang, "Rozpečetit balíček", "Unseal Bundle")}
-                  </button>
-                  <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink-3)" }}>
-                    {t(
-                      lang,
-                      `${effectiveCount} ${czPlural(effectiveCount, "kus připraven", "kusy připraveny", "kusů připraveno")}`,
-                      `${effectiveCount} ready`
-                    )}
-                  </span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 2 }}>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="q5-btn q5-btn-wax"
+                      onClick={() => onOpenPack(effectiveTier, effectiveSource)}
+                    >
+                      <PackageOpen size={17} /> {t(lang, "Rozpečetit balíček", "Unseal Bundle")}
+                    </button>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink-3)" }}>
+                      {t(
+                        lang,
+                        `${effectiveCount} ${czPlural(effectiveCount, "kus připraven", "kusy připraveny", "kusů připraveno")}`,
+                        `${effectiveCount} ready`
+                      )}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12, color: "var(--ink-3)", fontWeight: 600 }}>
+                    <span>{t(lang, "Za otevření:", "Per opening:")}</span>
+                    <RewardBadge kind="xp" amount={25} size="xs" lang={lang} />
+                    <span>· {t(lang, "duplikáty → +15 až +180 zlaťáků", "duplicates → +15 to +180 coins")}</span>
+                  </div>
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
@@ -280,10 +292,12 @@ export default function PathScreen({
                   </div>
 
                   <div className="q5-activity-tile-foot">
-                    <span>
-                      {isPractice ? t(lang, "Trénink · +15 XP", "Practice · +15 XP") : `${act.rewardPackLabel} · ${act.rewardXp}`}
-                    </span>
-                    <ArrowRight size={15} />
+                    {isPractice ? (
+                      <RewardStrip xp={15} coins={10} size="xs" lang={lang} />
+                    ) : (
+                      <RewardStrip pack={act.rewardPack} xp={act.rewardXp} coins={act.rewardCoins} size="xs" lang={lang} />
+                    )}
+                    <ArrowRight size={15} style={{ flexShrink: 0 }} />
                   </div>
                 </button>
               );
@@ -348,15 +362,13 @@ export default function PathScreen({
           )}
 
           <div className="q5-curio-quiz-bar">
-            <div style={{ fontSize: 12.5, color: "var(--ink-2)", fontWeight: 600 }}>
-              <strong style={{ color: "var(--ink-1)" }}>
-                {t(lang, "Denní čtení & kvíz:", "Daily Reading & Quiz:")}
-              </strong>{" "}
-              {t(
-                lang,
-                "5 zajímavostí + 1 otázka (A–D) za +45 🪙 a +1 Písařskou složku",
-                "5 facts + 1 A–D question for +45 🪙 & +1 Scribal Quire"
-              )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <div style={{ fontSize: 12.5, color: "var(--ink-2)", fontWeight: 600 }}>
+                <strong style={{ color: "var(--ink-1)" }}>
+                  {t(lang, "Denní čtení & kvíz (5 faktů · 1× denně)", "Daily Reading & Quiz (5 facts · 1× daily)")}
+                </strong>
+              </div>
+              <RewardStrip coins={45} pack="standard" xp={30} size="xs" lang={lang} />
             </div>
             {curioQuizDoneToday ? (
               <span className={`q5-pill ${curioQuizWonToday ? "emerald" : ""}`} style={{ fontSize: 12, padding: "5px 11px" }}>
@@ -459,6 +471,13 @@ export default function PathScreen({
             ))}
           </div>
 
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--ink-3)" }}>
+              {t(lang, "Odměna za truhlu:", "Chest reward:")}
+            </span>
+            <RewardStrip coins={50} xp={40} size="xs" lang={lang} />
+          </div>
+
           <motion.button
             type="button"
             whileHover={canClaimChest ? { scale: 1.02 } : undefined}
@@ -478,8 +497,8 @@ export default function PathScreen({
             {state.dailyGoals.claimedDailyChest
               ? t(lang, "Truhla vyzvednuta ✓", "Chest Claimed ✓")
               : canClaimChest
-                ? t(lang, "Otevřít Denní truhlu · +50 🪙", "Claim Daily Chest · +50 🪙")
-                : t(lang, `Denní truhla · +50 🪙`, `Daily Chest · +50 🪙`)}
+                ? t(lang, "Otevřít Denní truhlu", "Claim Daily Chest")
+                : t(lang, "Denní truhla (splň 3/3)", "Daily Chest (3/3 needed)")}
           </motion.button>
         </section>
       </aside>

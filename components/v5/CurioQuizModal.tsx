@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Coins, HelpCircle, PackageOpen, Sparkles, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, HelpCircle, Sparkles, XCircle } from "lucide-react";
 import {
   drawCurioQuizQuestion,
   getCurioCategory,
@@ -13,6 +13,7 @@ import {
 } from "@/app/data/curios";
 import type { Language } from "@/app/data/translations";
 import ModalFrame from "./ModalFrame";
+import { RewardStrip } from "./RewardPills";
 import { t } from "./model";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -168,12 +169,10 @@ export default function CurioQuizModal({
 
           {/* Odměna náhled + navigace */}
           <div className="q5-hint-box" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 12.5 }}>
-            <span>
+            <span style={{ fontWeight: 700 }}>
               {t(lang, "Odměna za správnou odpověď:", "Reward for correct answer:")}
             </span>
-            <strong style={{ color: "var(--gold-dark)" }}>
-              +45 🪙 · +1 {t(lang, "Písařská složka", "Scribal Quire")} · +30 XP
-            </strong>
+            <RewardStrip coins={45} pack="standard" xp={30} size="sm" lang={lang} />
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
@@ -278,13 +277,14 @@ export default function CurioQuizModal({
 
               <div className="q5-hint-box" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                 {won ? (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 800, color: "#1F5D3A" }}>
-                    <Coins size={15} /> +45 🪙 · <PackageOpen size={15} /> +1 {t(lang, "Písařská složka", "Scribal Quire")} · +30 XP
-                  </span>
+                  <RewardStrip coins={45} pack="standard" xp={30} size="sm" lang={lang} />
                 ) : (
-                  <span style={{ fontWeight: 800, color: "var(--ink-2)" }}>
-                    {t(lang, "Získal jsi alespoň +10 XP za pečlivé čtení.", "Earned +10 XP for careful reading.")}
-                  </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span style={{ fontWeight: 700, fontSize: 13, color: "var(--ink-2)" }}>
+                      {t(lang, "Za pečlivé čtení:", "For careful reading:")}
+                    </span>
+                    <RewardStrip xp={10} size="sm" lang={lang} />
+                  </div>
                 )}
                 <button type="button" className="q5-btn q5-btn-gold" onClick={onClose}>
                   {t(lang, "Zpět na stůl", "Back to Desk")}

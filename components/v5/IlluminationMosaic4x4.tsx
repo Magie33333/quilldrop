@@ -11,6 +11,7 @@ import {
 } from "@/app/data/illuminations";
 import type { Language } from "@/app/data/translations";
 import { t } from "./model";
+import { RewardStrip } from "./RewardPills";
 
 export default function IlluminationMosaic4x4({
   pieces,
@@ -79,6 +80,13 @@ export default function IlluminationMosaic4x4({
 
       <div className="q5-progress-track">
         <div className="q5-progress-fill plum" style={{ width: `${pct}%` }} />
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--ink-3)" }}>
+          {t(lang, "Odměna za 16/16:", "16/16 reward:")}
+        </span>
+        <RewardStrip xp={illum.rewardXp || 200} pack={illum.rewardPack} size="xs" lang={lang} />
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>

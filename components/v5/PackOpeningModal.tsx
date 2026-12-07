@@ -9,6 +9,7 @@ import { playCoinClink, playParchmentFlip, playSealCrack, playSoftClick, playTri
 import { getCardTitle, type Language } from "@/app/data/translations";
 import type { PackQuality } from "@/app/levels";
 import CollectorCard from "./CollectorCard";
+import { formatCoinsLabel, RewardStrip } from "./RewardPills";
 import WaxSealQ from "./WaxSealQ";
 import {
   czPlural,
@@ -707,14 +708,15 @@ export default function PackOpeningModal({
                 transition={{ type: "spring", stiffness: 360, damping: 26 }}
                 style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textAlign: "center" }}
               >
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
                   <p style={{ margin: 0, fontSize: 14, color: "#FFF4D4", fontWeight: 800 }}>
                     {t(
                       lang,
-                      `Uloženo do sbírky · ${newCount} ${czPlural(newCount, "nová karta", "nové karty", "nových karet")} · +25 XP${totalDupCoins > 0 ? ` · +${totalDupCoins} 🪙 za duplikáty` : ""}`,
-                      `Saved to Collection · ${newCount} new · +25 XP${totalDupCoins > 0 ? ` · +${totalDupCoins} 🪙 from duplicates` : ""}`
+                      `Uloženo do sbírky · ${newCount} ${czPlural(newCount, "nová karta", "nové karty", "nových karet")}`,
+                      `Saved to Collection · ${newCount} new`
                     )}
                   </p>
+                  <RewardStrip xp={25} coins={totalDupCoins} size="sm" tone="dark" lang={lang} />
                   <span style={{ fontSize: 12, color: "#E2D1B3", fontWeight: 600 }}>
                     {t(lang, "Klepnutím na libovolnou kartu otevřeš její detail a 10× lupu", "Tap any card to inspect its folio & 10× loupe")}
                   </span>
@@ -781,7 +783,7 @@ export default function PackOpeningModal({
                       <span className="q5-pill emerald">✦ {t(lang, "Nová", "New")}</span>
                     ) : (
                       <span className="q5-pill gold">
-                        <Coins size={13} /> +{lastRevealedSlot.refundCoins} 🪙
+                        <Coins size={13} /> {formatCoinsLabel(lastRevealedSlot.refundCoins, lang, true)}
                       </span>
                     )}
                   </div>
