@@ -23,6 +23,19 @@ type SortKind = "owned-first" | "rarity-desc" | "year-asc" | "title";
 const RARITIES: Rarity[] = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Unique"];
 const PAGE_STEP = 48;
 
+const RARITY_PLURAL_CS: Record<Rarity, string> = {
+  Common: "Běžné",
+  Uncommon: "Neobvyklé",
+  Rare: "Vzácné",
+  Epic: "Epické",
+  Legendary: "Legendární",
+  Unique: "Unikátní",
+};
+
+function rarityPluralLabel(rarity: Rarity, lang: Language): string {
+  return lang === "en" ? rarityLabel(rarity, "en") : RARITY_PLURAL_CS[rarity];
+}
+
 export default function CodexScreen({
   cards,
   collection,
@@ -37,11 +50,12 @@ export default function CodexScreen({
   lang?: Language;
   onSelectCard: (card: Card) => void;
   onSellDuplicate?: (card: Card, quantity: number) => void;
-  onSellAllDuplicates?: (targetCards?: Card[]) => void;
+  onSellAllDuplicates?: (targetCards?: Card[], scopeLabel?: string) => boolean | void;
   onGoToGuild?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [selectedSellRarities, setSelectedSellRarities] = useState<Rarity[]>([]);
   const [ownership, setOwnership] = useState<OwnershipFilter>("all");
   const [era, setEra] = useState<EraFilter>("all");
   const [sortBy, setSortBy] = useState<SortKind>("owned-first");
@@ -68,6 +82,42 @@ export default function CodexScreen({
     [visibleCards, collection]
   );
 
+  const dupByRarity = useMemo(() => {
+    const map = {} as Record<Rarity, { duplicateCardCount: number; extraCopiesCount: number; totalSellCoins: number }>;
+    for (const r of RARITIES) {
+      map[r] = getExtraDuplicatesSummary(
+        visibleCards.filter((c) => c.rarity === r),
+        collection
+      );
+    }
+    return map;
+  }, [visibleCards, collection]);
+
+  const availableDupRarities = useMemo(
+    () => RARITIES.filter((r) => dupByRarity[r].extraCopiesCount > 0),
+    [dupByRarity]
+  );
+
+  const sellTargetCards = useMemo(
+    () =>
+      selectedSellRarities.length === 0
+        ? visibleCards
+        : visibleCards.filter((c) => selectedSellRarities.includes(c.rarity)),
+    [visibleCards, selectedSellRarities]
+  );
+
+  const activeSellSummary = useMemo(
+    () => getExtraDuplicatesSummary(sellTargetCards, collection),
+    [sellTargetCards, collection]
+  );
+
+  const sellScopeLabel = useMemo(() => {
+    if (selectedSellRarities.length === 0) return undefined;
+    return RARITIES.filter((r) => selectedSellRarities.includes(r))
+      .map((r) => rarityPluralLabel(r, lang))
+      .join(", ");
+  }, [selectedSellRarities, lang]);
+
   const rarityCounts = useMemo(() => {
     const out: Record<Rarity, { owned: number; total: number }> = {
       Common: { owned: 0, total: 0 },
@@ -91,7 +141,11 @@ export default function CodexScreen({
       if (ownership === "owned" && cnt <= 0) return false;
       if (ownership === "missing" && cnt > 0) return false;
       if (ownership === "duplicates" && cnt <= 1) return false;
-      if (rarityFilter !== "All" && c.rarity !== rarityFilter) return false;
+      if (ownership === "duplicates" && selectedSellRarities.length > 0) {
+        if (!selectedSellRarities.includes(c.rarity)) return false;
+      } else if (rarityFilter !== "All" && c.rarity !== rarityFilter) {
+        return false;
+      }
       if (era === "early" && (!c.year || c.year > 1400)) return false;
       if (era === "hus" && (!c.year || c.year <= 1400 || c.year > 1450)) return false;
       if (era === "late" && (!c.year || c.year <= 1450 || c.year > 1500)) return false;
@@ -117,7 +171,7 @@ export default function CodexScreen({
       }
       return getCardTitle(a, lang).localeCompare(getCardTitle(b, lang), lang);
     });
-  }, [visibleCards, collection, ownership, rarityFilter, era, search, sortBy, lang]);
+  }, [visibleCards, collection, ownership, rarityFilter, selectedSellRarities, era, search, sortBy, lang]);
 
   const displayed = filtered.slice(0, visibleLimit);
   const progressPct = Math.round((uniqueOwnedCount / Math.max(1, visibleCards.length)) * 100);
@@ -144,6 +198,7 @@ export default function CodexScreen({
             className={`q5-chip ${rarityFilter === "All" ? "active" : ""}`}
             onClick={() => {
               setRarityFilter("All");
+              setSelectedSellRarities([]);
               setVisibleLimit(PAGE_STEP);
             }}
           >
@@ -155,7 +210,9 @@ export default function CodexScreen({
               type="button"
               className={`q5-chip ${rarityFilter === r ? "active" : ""}`}
               onClick={() => {
-                setRarityFilter(rarityFilter === r ? "All" : r);
+                const nextRarity = rarityFilter === r ? "All" : r;
+                setRarityFilter(nextRarity);
+                setSelectedSellRarities(nextRarity === "All" ? [] : [nextRarity]);
                 setVisibleLimit(PAGE_STEP);
               }}
             >
@@ -248,64 +305,130 @@ export default function CodexScreen({
       {/* LIŠTA DUPLIKÁTŮ KE SMĚNĚ NEBO PRODEJI */}
       {dupSummary.extraCopiesCount > 0 && (
         <section className="q5-duplicates-bar" aria-label={t(lang, "Správa duplikátů", "Duplicate management")}>
-          <div className="q5-duplicates-bar-info">
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <strong style={{ fontSize: 14, color: "var(--ink-1)" }}>
-                {t(
-                  lang,
-                  `${dupSummary.extraCopiesCount} ${czPlural(dupSummary.extraCopiesCount, "karta", "karty", "karet")} navíc ke směně nebo prodeji`,
-                  `${dupSummary.extraCopiesCount} extra ${dupSummary.extraCopiesCount === 1 ? "copy" : "copies"} to trade or sell`
+          <div className="q5-duplicates-bar-top">
+            <div className="q5-duplicates-bar-info">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <strong style={{ fontSize: 14, color: "var(--ink-1)" }}>
+                  {selectedSellRarities.length === 0
+                    ? t(
+                        lang,
+                        `${dupSummary.extraCopiesCount} ${czPlural(dupSummary.extraCopiesCount, "karta", "karty", "karet")} navíc ke směně nebo prodeji`,
+                        `${dupSummary.extraCopiesCount} extra ${dupSummary.extraCopiesCount === 1 ? "copy" : "copies"} to trade or sell`
+                      )
+                    : t(
+                        lang,
+                        `${activeSellSummary.extraCopiesCount} ${czPlural(activeSellSummary.extraCopiesCount, "karta", "karty", "karet")} k prodeji (${sellScopeLabel})`,
+                        `${activeSellSummary.extraCopiesCount} extra ${activeSellSummary.extraCopiesCount === 1 ? "copy" : "copies"} to sell (${sellScopeLabel})`
+                      )}
+                </strong>
+                {activeSellSummary.totalSellCoins > 0 && (
+                  <RewardBadge kind="coins" amount={activeSellSummary.totalSellCoins} size="sm" lang={lang} />
                 )}
-              </strong>
-              <RewardBadge kind="coins" amount={dupSummary.totalSellCoins} size="sm" lang={lang} />
+              </div>
+              <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.45 }}>
+                {onSellDuplicate
+                  ? t(
+                      lang,
+                      "Vyber níže vzácnosti k prodeji (třeba jen Běžné) nebo prodej vše. Od každé karty ti vždy zůstane 1×.",
+                      "Filter rarities below to sell selectively, or sell all extras. 1× of every card always stays."
+                    )
+                  : t(
+                      lang,
+                      "Extra kopie můžeš vyměnit v Cechu nebo prodat za zlaťáky (1× z každé zůstane).",
+                      "Trade extras in the Guild or sell them for coins (1× of each stays)."
+                    )}
+              </p>
             </div>
-            <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.45 }}>
-              {onSellDuplicate
-                ? t(
-                    lang,
-                    "Klepnutím na kartu můžeš prodat 1 kopii, nebo prodej všechny navíc jedním klikem (1× z každé zůstane).",
-                    "Open a card to sell 1 copy, or sell all extras below (1× of every card stays)."
-                  )
-                : t(
-                    lang,
-                    "Extra kopie můžeš vyměnit v Cechu nebo prodat za zlaťáky (1× z každé zůstane).",
-                    "Trade extras in the Guild or sell them for coins (1× of each stays)."
-                  )}
-            </p>
+
+            <div className="q5-duplicates-bar-actions">
+              {ownership !== "duplicates" && (
+                <button
+                  type="button"
+                  className="q5-btn q5-btn-ghost q5-btn-sm"
+                  onClick={() => {
+                    setOwnership("duplicates");
+                    setVisibleLimit(PAGE_STEP);
+                  }}
+                >
+                  {t(lang, "Zobrazit duplikáty", "Show Duplicates")}
+                </button>
+              )}
+              {onGoToGuild && (
+                <button
+                  type="button"
+                  className="q5-btn q5-btn-lapis q5-btn-sm"
+                  onClick={onGoToGuild}
+                >
+                  <ArrowLeftRight size={14} /> {t(lang, "Vyměnit v Cechu", "Trade in Guild")}
+                </button>
+              )}
+              {onSellAllDuplicates && (
+                <button
+                  type="button"
+                  className="q5-btn q5-btn-gold q5-btn-sm"
+                  disabled={activeSellSummary.extraCopiesCount <= 0}
+                  onClick={() => {
+                    const sold = onSellAllDuplicates(sellTargetCards, sellScopeLabel);
+                    if (sold) {
+                      setSelectedSellRarities([]);
+                      setRarityFilter("All");
+                    }
+                  }}
+                >
+                  <Coins size={14} />{" "}
+                  {activeSellSummary.extraCopiesCount <= 0
+                    ? t(lang, "Žádné duplikáty v tomto filtru", "No duplicates in filter")
+                    : selectedSellRarities.length === 0
+                      ? t(lang, `Prodat všechny (${activeSellSummary.extraCopiesCount}×)`, `Sell All (${activeSellSummary.extraCopiesCount}×)`)
+                      : selectedSellRarities.length === 1
+                        ? t(
+                            lang,
+                            `Prodat ${rarityPluralLabel(selectedSellRarities[0], lang)} (${activeSellSummary.extraCopiesCount}×)`,
+                            `Sell ${rarityPluralLabel(selectedSellRarities[0], lang)} (${activeSellSummary.extraCopiesCount}×)`
+                          )
+                        : t(lang, `Prodat vybrané (${activeSellSummary.extraCopiesCount}×)`, `Sell Selected (${activeSellSummary.extraCopiesCount}×)`)}
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="q5-duplicates-bar-actions">
-            {ownership !== "duplicates" && (
+          {availableDupRarities.length > 0 && (
+            <div className="q5-dup-filter-row" role="group" aria-label={t(lang, "Filtr prodeje duplikátů podle vzácnosti", "Filter duplicate sale by rarity")}>
+              <span className="q5-dup-filter-label">{t(lang, "Filtrovat prodej:", "Filter sale:")}</span>
               <button
                 type="button"
-                className="q5-btn q5-btn-ghost q5-btn-sm"
+                className={`q5-chip q5-dup-filter-chip ${selectedSellRarities.length === 0 ? "active" : ""}`}
                 onClick={() => {
-                  setOwnership("duplicates");
+                  setSelectedSellRarities([]);
+                  setRarityFilter("All");
                   setVisibleLimit(PAGE_STEP);
                 }}
               >
-                {t(lang, "Zobrazit duplikáty", "Show Duplicates")}
+                {t(lang, "Všechny", "All")} ({dupSummary.extraCopiesCount}×)
               </button>
-            )}
-            {onGoToGuild && (
-              <button
-                type="button"
-                className="q5-btn q5-btn-lapis q5-btn-sm"
-                onClick={onGoToGuild}
-              >
-                <ArrowLeftRight size={14} /> {t(lang, "Vyměnit v Cechu", "Trade in Guild")}
-              </button>
-            )}
-            {onSellAllDuplicates && (
-              <button
-                type="button"
-                className="q5-btn q5-btn-gold q5-btn-sm"
-                onClick={() => onSellAllDuplicates(visibleCards)}
-              >
-                <Coins size={14} /> {t(lang, "Prodat všechny duplikáty", "Sell All Duplicates")}
-              </button>
-            )}
-          </div>
+              {availableDupRarities.map((r) => {
+                const info = dupByRarity[r];
+                const isSelected = selectedSellRarities.includes(r);
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`q5-chip q5-dup-filter-chip ${isSelected ? "active" : ""}`}
+                    onClick={() => {
+                      const next = isSelected
+                        ? selectedSellRarities.filter((item) => item !== r)
+                        : [...selectedSellRarities, r];
+                      setSelectedSellRarities(next);
+                      setRarityFilter(next.length === 1 ? next[0] : "All");
+                      setVisibleLimit(PAGE_STEP);
+                    }}
+                  >
+                    {rarityPluralLabel(r, lang)} ({info.extraCopiesCount}× · +{info.totalSellCoins})
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 

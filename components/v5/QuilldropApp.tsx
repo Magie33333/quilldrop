@@ -743,19 +743,24 @@ export default function QuilldropApp() {
     );
   };
 
-  const handleSellAllDuplicates = (targetCards?: Card[]) => {
+  const handleSellAllDuplicates = (targetCards?: Card[], scopeLabel?: string): boolean => {
     const pool = targetCards && targetCards.length > 0 ? targetCards : allCards;
     const summary = getExtraDuplicatesSummary(pool, state.collection);
-    if (summary.extraCopiesCount <= 0) return;
+    if (summary.extraCopiesCount <= 0) return false;
 
+    const scopeSuffix = scopeLabel ? ` (${scopeLabel})` : "";
     const confirmed = window.confirm(
       t(
         lang,
-        `Opravdu chceš prodat všech ${summary.extraCopiesCount} přebytečných duplikátů za +${summary.totalSellCoins} zlaťáků?\n\nOd každé karty ti zůstane 1 kopie ve sbírce. Prodané duplikáty už nepůjde vyměnit v Cechu.`,
-        `Sell all ${summary.extraCopiesCount} extra duplicates for +${summary.totalSellCoins} gold coins?\n\n1 copy of every card stays in your collection. Sold duplicates can no longer be traded in the Guild.`
+        scopeLabel
+          ? `Opravdu chceš prodat ${summary.extraCopiesCount} přebytečných duplikátů${scopeSuffix} za +${summary.totalSellCoins} zlaťáků?\n\nOd každé karty ti zůstane 1 kopie ve sbírce. Prodané duplikáty už nepůjde vyměnit v Cechu.`
+          : `Opravdu chceš prodat všech ${summary.extraCopiesCount} přebytečných duplikátů za +${summary.totalSellCoins} zlaťáků?\n\nOd každé karty ti zůstane 1 kopie ve sbírce. Prodané duplikáty už nepůjde vyměnit v Cechu.`,
+        scopeLabel
+          ? `Sell ${summary.extraCopiesCount} extra duplicates${scopeSuffix} for +${summary.totalSellCoins} gold coins?\n\n1 copy of every card stays in your collection. Sold duplicates can no longer be traded in the Guild.`
+          : `Sell all ${summary.extraCopiesCount} extra duplicates for +${summary.totalSellCoins} gold coins?\n\n1 copy of every card stays in your collection. Sold duplicates can no longer be traded in the Guild.`
       )
     );
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
     playCoinClink();
     commitStateWithTrophies(
@@ -792,12 +797,13 @@ export default function QuilldropApp() {
         title: t(lang, "Duplikáty prodány!", "Duplicates Sold!"),
         subtitle: t(
           lang,
-          `${summary.extraCopiesCount} karet navíc proměněno na zlaťáky (1× z každé zůstalo)`,
-          `${summary.extraCopiesCount} extra copies sold (1× of each kept)`
+          `${summary.extraCopiesCount} karet navíc${scopeSuffix} proměněno na zlaťáky (1× z každé zůstalo)`,
+          `${summary.extraCopiesCount} extra copies${scopeSuffix} sold (1× of each kept)`
         ),
         tone: "gold",
       }
     );
+    return true;
   };
 
   const handleOpenBestPack = () => {
