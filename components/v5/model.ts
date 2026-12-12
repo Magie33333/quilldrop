@@ -541,8 +541,13 @@ export function createEmptyPlayerState(todayStr?: string): V5State {
   };
 }
 
-export function createGuestState(cards: Card[], todayStr?: string): V5State {
-  const dateIso = todayStr || getLocalIsoDate();
+export function createGuestState(
+  cards: Card[],
+  todayStr?: string,
+  options?: { deterministic?: boolean }
+): V5State {
+  const deterministic = Boolean(options?.deterministic);
+  const dateIso = deterministic ? (todayStr ?? "") : (todayStr || getLocalIsoDate());
   const preferredIds = [67741, 67744, 67595, 75396];
   const initialCollection: Record<string | number, number> = {};
   preferredIds.forEach((pid, idx) => {
@@ -574,7 +579,7 @@ export function createGuestState(cards: Card[], todayStr?: string): V5State {
     curiosUnlocked: [DEFAULT_CURIOS[0]?.id || "curio-1"],
     gallery: [],
     trophies: ["first-spark"],
-    trophyTimestamps: { "first-spark": new Date().toISOString() },
+    trophyTimestamps: { "first-spark": deterministic ? "" : new Date().toISOString() },
     avatarArt: "/illumination-rabbit.png",
     mottoCardId: null,
     lastDate: dateIso,
@@ -601,7 +606,11 @@ export function createGuestState(cards: Card[], todayStr?: string): V5State {
     stats: { ...DEFAULT_V5_STATS, standardOpened: 1 },
   };
 
-  const preEvaluated = evaluateNewTrophies(base, cards);
+  const preEvaluated = evaluateNewTrophies(
+    base,
+    cards,
+    deterministic ? { nowHour: 12, timestampIso: "" } : undefined
+  );
   return {
     ...base,
     trophies: preEvaluated.nextTrophies,
@@ -918,7 +927,14 @@ export function buildQuestSession(
 export function evaluateNewTrophies(
   state: V5State,
   cards: Card[],
-  extraContext?: { loupeMaxUsed?: boolean; gameMode?: string; accuracy?: number; packQuality?: string },
+  extraContext?: {
+    loupeMaxUsed?: boolean;
+    gameMode?: string;
+    accuracy?: number;
+    packQuality?: string;
+    nowHour?: number;
+    timestampIso?: string;
+  },
   trophiesList: TrophyItem[] = DEFAULT_TROPHIES
 ): {
   unlocked: TrophyItem[];
@@ -935,14 +951,15 @@ export function evaluateNewTrophies(
 
   const evalContext = {
     ...(extraContext || {}),
-    nowHour: new Date().getHours(),
+    nowHour: extraContext?.nowHour !== undefined ? extraContext.nowHour : new Date().getHours(),
   };
 
   for (const trophy of trophiesList) {
     if (existing.has(trophy.id)) continue;
     if (evaluateTrophy(trophy, state, cards, evalContext)) {
       existing.add(trophy.id);
-      nextTimestamps[trophy.id] = new Date().toISOString();
+      nextTimestamps[trophy.id] =
+        extraContext?.timestampIso !== undefined ? extraContext.timestampIso : new Date().toISOString();
       unlocked.push(trophy);
       bonusXp += trophy.xp || 50;
       bonusCoins += trophy.coins || 0;

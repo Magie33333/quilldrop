@@ -162,7 +162,7 @@ export default function QuilldropApp() {
   const [trophiesCatalog, setTrophiesCatalog] = useState<TrophyItem[]>(DEFAULT_TROPHIES);
   const [trophyCategories, setTrophyCategories] = useState<TrophyCategoryItem[]>(DEFAULT_TROPHY_CATEGORIES);
 
-  const [state, setState] = useState<V5State>(() => createGuestState(initialStaticCards));
+  const [state, setState] = useState<V5State>(() => createGuestState(initialStaticCards, "", { deterministic: true }));
   const [hydrated, setHydrated] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
 
@@ -1139,8 +1139,8 @@ export default function QuilldropApp() {
     }));
   };
 
-  const todayDateForQuiz = getSecureDate() || getLocalIsoDate();
-  const curioQuizDoneToday = state.dailyCurioQuizDate === todayDateForQuiz;
+  const todayDateForQuiz = hydrated ? (getSecureDate() || getLocalIsoDate()) : "";
+  const curioQuizDoneToday = Boolean(todayDateForQuiz) && state.dailyCurioQuizDate === todayDateForQuiz;
   const curioQuizWonToday = curioQuizDoneToday && state.dailyCurioQuizWon;
 
   const handleStartCurioQuiz = () => {

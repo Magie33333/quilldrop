@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <filter id="leatherPores" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.24" numOctaves="3" seed="19"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.04  0 0 0 0 0.02  0 0 0 0.24 0"/>
+    </filter>
+  </defs>
+  <rect width="160" height="160" filter="url(#leatherPores)"/>
+  <!-- Blind-tooled medieval diamond diaper work (slepotisk) -->
+  <g fill="none" stroke="#180D05" stroke-opacity="0.26" stroke-width="1.1">
+    <path d="M0 40 L40 0 L80 40 L40 80 Z"/>
+    <path d="M80 40 L120 0 L160 40 L120 80 Z"/>
+    <path d="M0 120 L40 80 L80 120 L40 160 Z"/>
+    <path d="M80 120 L120 80 L160 120 L120 160 Z"/>
+  </g>
+  <g fill="none" stroke="#F6D88C" stroke-opacity="0.11" stroke-width="0.9">
+    <path d="M40 12 L68 40 L40 68 L12 40 Z"/>
+    <path d="M120 12 L148 40 L120 68 L92 40 Z"/>
+    <path d="M40 92 L68 120 L40 148 L12 120 Z"/>
+    <path d="M120 92 L148 120 L120 148 L92 120 Z"/>
+  </g>
+  <g fill="#F6D88C" fill-opacity="0.14">
+    <circle cx="40" cy="40" r="2.2"/>
+    <circle cx="120" cy="40" r="2.2"/>
+    <circle cx="40" cy="120" r="2.2"/>
+    <circle cx="120" cy="120" r="2.2"/>
+  </g>
+</svg>
