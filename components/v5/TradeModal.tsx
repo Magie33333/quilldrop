@@ -252,8 +252,8 @@ export default function TradeModal({
         </label>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", paddingTop: 4 }}>
-          <span style={{ fontSize: 12.5, color: "var(--ink-2)", fontWeight: 700 }}>
-            <ArrowLeftRight size={13} style={{ verticalAlign: "text-bottom", marginRight: 4 }} />
+          <span style={{ fontSize: 12.5, color: "var(--ink-2)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <ArrowLeftRight size={13} style={{ flexShrink: 0 }} />
             {t(
               lang,
               `Nabídka: ${offerItems.length} druhů · Požadavek: ${requestItems.length} druhů`,

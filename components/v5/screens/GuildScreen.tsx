@@ -441,8 +441,8 @@ export default function GuildScreen({
           {/* ÚČET & ZABEZPEČENÍ */}
           <section className="q5-card-surface q5-account-card">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-              <h2 className="q5-h2" style={{ fontSize: 17.5 }}>
-                <Shield size={16} color="var(--lapis)" style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
+              <h2 className="q5-h2" style={{ fontSize: 17.5, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <Shield size={16} color="var(--lapis)" style={{ flexShrink: 0 }} />
                 {t(lang, "Účet písaře", "Scribe Account")}
               </h2>
               {currentUser ? (
@@ -615,8 +615,8 @@ export default function GuildScreen({
       {subTab === "league" && (
         <section className="q5-card-surface" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-            <h2 className="q5-h2" style={{ fontSize: 18.5 }}>
-              <Trophy size={18} color="#D9941A" style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
+            <h2 className="q5-h2" style={{ fontSize: 18.5, display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Trophy size={18} color="#D9941A" style={{ flexShrink: 0 }} />
               {t(lang, "Cechovní žebříček", "Guild Leaderboard")}
             </h2>
             <span className="q5-pill gold">

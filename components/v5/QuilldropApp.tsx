@@ -1712,13 +1712,15 @@ export default function QuilldropApp() {
                 title={t(lang, "Denní série a 4×4 iluminace", "Daily Streak & 4×4 Illumination")}
                 onClick={() => switchTab("home")}
               >
-                <img src="/v5/hud-flame.jpg" alt="" className="q5-hud-medallion" />
+                <span className="q5-hud-medallion-frame" aria-hidden="true">
+                  <img src="/v5/hud-flame.jpg" alt="" className="q5-hud-medallion-img" />
+                </span>
                 <span className="q5-hud-val-col">
                   <span className="q5-hud-lbl">{t(lang, "Série", "Streak")}</span>
                   <span className="q5-hud-num">
                     {state.streak}
                     {state.streakShields > 0 && (
-                      <Shield size={11} color="#2557A7" style={{ marginLeft: 3, verticalAlign: "middle" }} />
+                      <Shield size={11} color="#2557A7" style={{ marginLeft: 3, flexShrink: 0 }} />
                     )}
                   </span>
                 </span>
@@ -1731,7 +1733,9 @@ export default function QuilldropApp() {
                   title={t(lang, "Cechovní zlaťáky", "Guild Coins")}
                   onClick={() => switchTab("packs")}
                 >
-                  <img src="/v5/hud-coin.jpg" alt="" className="q5-hud-medallion" />
+                  <span className="q5-hud-medallion-frame" aria-hidden="true">
+                    <img src="/v5/hud-coin.jpg" alt="" className="q5-hud-medallion-img" />
+                  </span>
                   <span className="q5-hud-val-col">
                     <span className="q5-hud-lbl">{t(lang, "Zlaťáky", "Coins")}</span>
                     <span className="q5-hud-num">{state.coins}</span>
@@ -1754,7 +1758,9 @@ export default function QuilldropApp() {
                     switchTab("profile");
                   }}
                 >
-                  <img src="/v5/hud-quill.jpg" alt="" className="q5-hud-medallion" />
+                  <span className="q5-hud-medallion-frame" aria-hidden="true">
+                    <img src="/v5/hud-quill.jpg" alt="" className="q5-hud-medallion-img" />
+                  </span>
                   <span className="q5-hud-val-col">
                     <span className="q5-hud-lbl">{t(lang, "Úroveň", "Level")}</span>
                     <span className="q5-hud-num">
@@ -1779,7 +1785,9 @@ export default function QuilldropApp() {
                 title={t(lang, "Otevřít síň úspěchů", "Open Achievements Hall")}
                 onClick={() => switchTab("trophies")}
               >
-                <img src="/v5/hud-trophy.jpg" alt="" className="q5-hud-medallion" />
+                <span className="q5-hud-medallion-frame" aria-hidden="true">
+                  <img src="/v5/hud-trophy.jpg" alt="" className="q5-hud-medallion-img" />
+                </span>
                 <span className="q5-hud-val-col">
                   <span className="q5-hud-lbl">{t(lang, "Úspěchy", "Trophies")}</span>
                   <span className="q5-hud-num">{unlockedTrophiesCount}/{trophiesCatalog.length}</span>
@@ -1793,7 +1801,9 @@ export default function QuilldropApp() {
                   title={t(lang, "Balíčky k rozpečetění", "Bundles ready to unseal")}
                   onClick={() => switchTab("packs")}
                 >
-                  <img src="/v5/hud-bundle.jpg" alt="" className="q5-hud-medallion" />
+                  <span className="q5-hud-medallion-frame" aria-hidden="true">
+                    <img src="/v5/hud-bundle.jpg" alt="" className="q5-hud-medallion-img" />
+                  </span>
                   <span className="q5-hud-val-col">
                     <span className="q5-hud-lbl">{t(lang, "Balíčky", "Bundles")}</span>
                     <span className="q5-hud-num">{totalPacksAvailable}×</span>

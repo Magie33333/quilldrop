@@ -275,7 +275,7 @@ body.qv5-active {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 14px;
+  padding: 10px 16px;
   background: linear-gradient(180deg, rgba(252, 247, 237, 0.96) 0%, rgba(242, 231, 210, 0.94) 100%);
   backdrop-filter: blur(10px);
   border-bottom: 2px solid var(--q5-border);
@@ -284,7 +284,14 @@ body.qv5-active {
 
 @media (min-width: 1024px) {
   .q5-topbar {
-    padding: 11px 28px;
+    padding: 12px 24px;
+    gap: 14px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .q5-topbar {
+    padding: 12px 28px;
   }
 }
 
@@ -309,20 +316,42 @@ body.qv5-active {
   min-width: 0;
 }
 
+@media (min-width: 1024px) {
+  .q5-hud-pills {
+    gap: 10px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .q5-hud-pills {
+    gap: 14px;
+  }
+}
+
 .q5-hud-chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 10px 4px 5px;
+  min-height: 32px;
+  padding: 3px 10px 3px 2px;
   border-radius: 999px;
+  overflow: visible;
   background: var(--q5-surface);
   border: 1.5px solid var(--q5-border);
   box-shadow: 0 2px 0 rgba(182, 149, 100, 0.28);
   color: var(--ink-1);
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
   white-space: nowrap;
   font-family: var(--font-v5-display), sans-serif;
+}
+
+@media (min-width: 1024px) {
+  .q5-hud-chip {
+    min-height: 36px;
+    padding: 4px 13px 4px 2px;
+    gap: 9px;
+  }
 }
 
 .q5-hud-chip:hover {
@@ -370,15 +399,57 @@ body.qv5-active {
   box-shadow: 0 2px 0 rgba(143, 35, 23, 0.25);
 }
 
-.q5-hud-medallion {
-  width: 26px;
-  height: 26px;
+.q5-hud-medallion-frame {
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  object-fit: cover;
+  overflow: hidden;
   flex-shrink: 0;
-  border: 1.5px solid rgba(182, 149, 100, 0.55);
+  margin: -3px 0 -3px -4px;
+  border: 2px solid #C8963E;
   background: #FCF7ED;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  box-shadow: 0 3px 8px rgba(43, 29, 18, 0.22), 0 0 0 1px rgba(255, 250, 238, 0.85);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .q5-hud-medallion-frame {
+    width: 40px;
+    height: 40px;
+    margin: -4px 0 -4px -5px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .q5-hud-medallion-frame {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+.q5-hud-medallion-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.15);
+}
+
+@media (hover: hover) {
+  .q5-hud-chip:hover .q5-hud-medallion-frame {
+    transform: scale(1.07);
+    box-shadow: 0 5px 12px rgba(43, 29, 18, 0.28), 0 0 0 2px rgba(217, 148, 26, 0.42);
+  }
+}
+
+.q5-hud-chip.tone-emerald.is-active .q5-hud-medallion-frame {
+  border-color: #F2CE74;
+}
+
+.q5-hud-chip.tone-wax.has-stock .q5-hud-medallion-frame {
+  border-color: #C93B2B;
+  box-shadow: 0 0 0 2px rgba(201, 59, 43, 0.25), 0 3px 8px rgba(43, 29, 18, 0.22);
 }
 
 .q5-hud-val-col {
@@ -421,70 +492,118 @@ body.qv5-active {
   background: linear-gradient(90deg, #2557A7, #4A82DB);
 }
 
-@media (max-width: 760px) {
-  .q5-hud-lbl,
-  .q5-hud-xp-bar,
+.q5-topbar-help-btn {
+  padding: 0 !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1159px) {
   .q5-hud-xp-text {
     display: none;
   }
-  .q5-hud-chip {
-    height: 30px;
-    padding: 3px 8px 3px 4px;
-    gap: 5px;
-  }
-  .q5-hud-medallion {
-    width: 22px;
-    height: 22px;
-  }
+}
+
+@media (max-width: 1023px) {
   .q5-hud-num {
     font-size: 12px;
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 760px) {
   .q5-topbar {
-    padding: 6px 8px;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    row-gap: 5px;
+    column-gap: 8px;
+    padding: 6px 10px 7px;
   }
-  .q5-logo.is-compact {
-    gap: 0px;
+  .q5-topbar-logo {
+    grid-column: 1;
+    grid-row: 1;
   }
-  .q5-logo.is-compact .q5-logo-initial {
-    width: 20px;
-    height: 20px;
-  }
-  .q5-logo.is-compact .q5-logo-wordmark {
-    font-size: 13px;
-    margin-left: -1.5px;
+  .q5-topbar-help-btn {
+    grid-column: 2;
+    grid-row: 1;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
   }
   .q5-hud-pills {
-    gap: 3px;
-    flex: 1 1 auto;
-    justify-content: flex-end;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .q5-hud-pill-wrap {
+    display: flex;
+    width: 100%;
     min-width: 0;
   }
   .q5-hud-chip {
-    height: 24px;
-    padding: 2px 5px 2px 2.5px;
-    gap: 3px;
-    border-radius: 999px;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    min-height: 0;
+    height: auto;
+    padding: 0 3px 4px;
+    border-radius: 12px;
+    margin-top: 8px;
+    overflow: visible;
   }
-  .q5-hud-medallion {
-    width: 17px;
-    height: 17px;
+  .q5-hud-medallion-frame {
+    width: 34px;
+    height: 34px;
+    margin: -9px 0 2px;
+    border-width: 2px;
+  }
+  .q5-hud-val-col {
+    align-items: center;
+    text-align: center;
+    width: 100%;
+  }
+  .q5-hud-lbl,
+  .q5-hud-xp-text {
+    display: none;
   }
   .q5-hud-num {
-    font-size: 10px;
-    line-height: 1;
+    font-size: 11.5px;
+    line-height: 1.15;
+    justify-content: center;
   }
-  .q5-topbar-help-btn {
-    padding: 0 !important;
-    width: 24px !important;
-    height: 24px !important;
-    min-width: 24px !important;
-    min-height: 24px !important;
-    border-radius: 50% !important;
-    flex-shrink: 0;
+  .q5-hud-xp-bar {
+    display: block;
+    width: 82%;
+    min-width: 0;
+    height: 3px;
+    margin-top: 2px;
+  }
+}
+
+@media (max-width: 400px) {
+  .q5-hud-pills {
+    gap: 5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .q5-hud-medallion-frame {
+    width: 32px;
+    height: 32px;
+  }
+  .q5-hud-num {
+    font-size: 10.5px;
   }
 }
 
@@ -3584,7 +3703,8 @@ body.qv5-active {
   align-items: center;
 }
 
-.q5-pill.is-reward-pop {
+.q5-pill.is-reward-pop,
+.q5-hud-chip.is-reward-pop {
   animation: q5HudPop 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow: 0 0 0 4px rgba(217, 148, 26, 0.3), 0 4px 12px rgba(43, 29, 18, 0.16);
 }
@@ -4219,12 +4339,23 @@ body.qv5-active {
 }
 
 .q5-mini-medallion {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  object-fit: cover;
-  border: 1.5px solid #D9941A;
+  overflow: hidden;
+  border: 2px solid #C8963E;
+  background: #FCF7ED;
+  box-shadow: 0 2px 6px rgba(43, 29, 18, 0.16);
   flex-shrink: 0;
+  display: block;
+}
+
+.q5-mini-medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.15);
 }
 
 .q5-mini-trophy-row {

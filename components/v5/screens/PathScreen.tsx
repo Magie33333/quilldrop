@@ -485,7 +485,9 @@ export default function PathScreen({
         <section className="q5-card-surface q5-next-trophies-card">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-              <img src="/v5/hud-trophy.jpg" alt="" className="q5-mini-medallion" />
+              <span className="q5-mini-medallion" aria-hidden="true">
+                <img src="/v5/hud-trophy.jpg" alt="" />
+              </span>
               <h3 className="q5-h2" style={{ fontSize: 15.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {t(lang, "Úspěchy na dosah", "Next Achievements")}
               </h3>
