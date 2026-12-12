@@ -65,8 +65,8 @@ export default function HowToPlayModal({
           }}
         >
           <img
-            src="/illumination-rabbit.png"
-            alt={t(lang, "Učený zajíc", "Learned Hare")}
+            src="/illuminations/claricia-initial-q.jpg"
+            alt={t(lang, "Claricia v iniciále ‚Q‘", "Claricia in Initial 'Q'")}
             style={{
               width: 60,
               height: 60,
@@ -79,8 +79,8 @@ export default function HowToPlayModal({
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink-2)", lineHeight: 1.48, fontWeight: 600 }}>
             {t(
               lang,
-              "Všech 201 karet vychází ze skutečných středověkých rukopisů v katalogu FF UK a evropských knihoven.",
-              "All 201 cards are based on real medieval manuscripts from European archives."
+              "Všechny sběratelské karty vycházejí ze skutečných středověkých rukopisů v katalogu FF UK a evropských knihoven.",
+              "All collector cards come from authentic medieval manuscripts in Charles University (FF UK) and European archives."
             )}
           </p>
         </div>

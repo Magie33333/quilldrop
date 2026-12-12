@@ -90,6 +90,7 @@ import {
   buildQuestSession,
   createEmptyPlayerState,
   createGuestState,
+  DEFAULT_AVATAR_SRC,
   DEFAULT_V5_STATS,
   evaluateNewTrophies,
   getCardSellValue,
@@ -1545,7 +1546,7 @@ export default function QuilldropApp() {
         coins: 0,
         streak: 1,
         puzzle_progress: 1,
-        avatar_id: "/illumination-rabbit.png",
+        avatar_id: DEFAULT_AVATAR_SRC,
         role: "player",
       };
     setReviewingTrade(null);

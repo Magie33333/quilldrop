@@ -17,6 +17,8 @@ export type Tab = "home" | "packs" | "album" | "trophies" | "map" | "profile";
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Unique";
 export type GameKind = "mood" | "cipher" | "paleo";
 
+export const DEFAULT_AVATAR_SRC = "/illuminations/claricia-initial-q.jpg";
+
 export type V5Stats = {
   moodWins: number;
   cipherWins: number;
@@ -514,7 +516,7 @@ export function createEmptyPlayerState(todayStr?: string): V5State {
     gallery: [],
     trophies: [],
     trophyTimestamps: {},
-    avatarArt: "/illumination-rabbit.png",
+    avatarArt: DEFAULT_AVATAR_SRC,
     mottoCardId: null,
     lastDate: dateIso,
     marketPurchases: { standard: 0, refined: 0, masterwork: 0 },
@@ -580,7 +582,7 @@ export function createGuestState(
     gallery: [],
     trophies: ["first-spark"],
     trophyTimestamps: { "first-spark": deterministic ? "" : new Date().toISOString() },
-    avatarArt: "/illumination-rabbit.png",
+    avatarArt: DEFAULT_AVATAR_SRC,
     mottoCardId: null,
     lastDate: dateIso,
     marketPurchases: { standard: 0, refined: 0, masterwork: 0 },
@@ -1073,12 +1075,14 @@ export function resolveAvatarSrc(
   illuminationsList: IlluminationMosaicItem[] = DEFAULT_ILLUMINATIONS
 ): string {
   const raw = (avatarIdOrUrl || "").trim();
-  if (!raw) return "/illumination-rabbit.png";
+  if (!raw || raw === "rabbit-scribe" || raw === "/illumination-rabbit.png") {
+    return DEFAULT_AVATAR_SRC;
+  }
   if (raw.startsWith("/") || raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("data:")) {
     return raw;
   }
   const byId = illuminationsList.find((item) => item.id === raw);
   if (byId?.source) return byId.source;
   const fallbackDefault = DEFAULT_ILLUMINATIONS.find((item) => item.id === raw);
-  return fallbackDefault?.source || "/illumination-rabbit.png";
+  return fallbackDefault?.source || DEFAULT_AVATAR_SRC;
 }

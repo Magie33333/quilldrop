@@ -430,7 +430,7 @@ export default function PathScreen({
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <div className="q5-goals-avatar">
-                <img src="/illumination-rabbit.png" alt={t(lang, "Učený zajíc", "Learned Hare")} />
+                <img src="/illuminations/claricia-initial-q.jpg" alt={t(lang, "Claricia v iniciále ‚Q‘", "Claricia in Initial 'Q'")} />
               </div>
               <h3 className="q5-h2" style={{ fontSize: 16 }}>
                 {t(lang, "Denní cíle", "Daily Goals")}

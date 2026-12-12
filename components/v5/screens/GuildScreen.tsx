@@ -46,6 +46,7 @@ import {
 import TrophiesScreen from "./TrophiesScreen";
 import { getLevelProgress, getTitleForLevel } from "@/app/levels";
 import {
+  DEFAULT_AVATAR_SRC,
   resolveAvatarSrc,
   t,
   type Card,
@@ -143,10 +144,10 @@ export default function GuildScreen({
 
   const avatarChoices = useMemo(() => {
     const base = [
-      { id: "/illumination-rabbit.png", label: t(lang, "Učený zajíc", "Learned Hare") },
+      { id: DEFAULT_AVATAR_SRC, label: t(lang, "Claricia (iniciála Q)", "Claricia (Initial Q)") },
     ];
     for (const illum of illuminations) {
-      if (state.gallery.includes(illum.id)) {
+      if (state.gallery.includes(illum.id) && !base.some((b) => b.id === illum.source)) {
         base.push({ id: illum.source, label: getIlluminationTitle(illum, lang) });
       }
     }
@@ -162,7 +163,7 @@ export default function GuildScreen({
           xp: Math.max(p.xp, state.xp),
           streak: state.streak,
           puzzle_progress: state.puzzle,
-          avatar_id: state.avatarArt || p.avatar_id || "/illumination-rabbit.png",
+          avatar_id: state.avatarArt || p.avatar_id || DEFAULT_AVATAR_SRC,
           isSelf: true,
         };
       }
@@ -178,7 +179,7 @@ export default function GuildScreen({
         coins: state.coins,
         streak: state.streak,
         puzzle_progress: state.puzzle,
-        avatar_id: state.avatarArt || "/illumination-rabbit.png",
+        avatar_id: state.avatarArt || DEFAULT_AVATAR_SRC,
         role: currentProfile?.role || "player",
         motto_card_id: state.mottoCardId ? String(state.mottoCardId) : null,
         trophies: state.trophies,

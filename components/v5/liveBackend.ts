@@ -19,6 +19,7 @@ import {
   applyDailyRolloverDetailed,
   createEmptyPlayerState,
   createGuestState,
+  DEFAULT_AVATAR_SRC,
   DEFAULT_V5_STATS,
   resolveAvatarSrc,
   type Card,
@@ -608,7 +609,13 @@ export function normalizeRawState(
       : [],
     dailyTradedPartners: Array.isArray(parsed.dailyTradedPartners) ? parsed.dailyTradedPartners : [],
     curiosUnlocked: Array.isArray(parsed.curiosUnlocked) ? parsed.curiosUnlocked : base.curiosUnlocked,
-    gallery: Array.isArray(parsed.gallery) ? parsed.gallery : [],
+    gallery: Array.isArray(parsed.gallery)
+      ? Array.from(
+          new Set(
+            parsed.gallery.map((id) => (id === "rabbit-scribe" ? "claricia-initial-q" : id))
+          )
+        )
+      : [],
     trophies: Array.isArray(parsed.trophies) ? parsed.trophies : base.trophies,
     trophyTimestamps:
       parsed.trophyTimestamps && typeof parsed.trophyTimestamps === "object"
@@ -765,7 +772,7 @@ export async function syncStateToSupabase(
     puzzle_progress: state.puzzle,
     bonus_packs: state.bonusPacks,
     trophies: state.trophies,
-    avatar_id: state.avatarArt || "/illumination-rabbit.png",
+    avatar_id: state.avatarArt || DEFAULT_AVATAR_SRC,
     motto_card_id: state.mottoCardId ? String(state.mottoCardId) : null,
     last_played_date: state.lastDate,
     updated_at: new Date().toISOString(),

@@ -84,8 +84,8 @@ export const DEFAULT_CURIOS: Curio[] = [
     title_en: "Explicit liber, da scriptori bibere!",
     text: "Jedno z nejčastějších neformálních zvolání písařů znělo: „Kniha skončila, dejte písaři napít dobrého vína!“ Dokončení víceletého přepisu bylo v klášteře důvodem k oslavě a uvolnění řehole.",
     text_en: "One of the most famous informal scribal outbursts proclaimed: 'The book is ended, give the scribe good wine to drink!' Finishing years of painstaking copying called for celebration and relaxed monastic rule.",
-    source: "Metropolitní kapitula Praha, rkp. 1387",
-    source_en: "Metropolitan Chapter Prague, MS 1387",
+    source: "Častá závěrečná formule středověkých rukopisů (13.–15. století)",
+    source_en: "Widespread closing formula in 13th–15th century manuscripts",
     questions: [
       {
         id: "curio-2-q1",
@@ -180,8 +180,8 @@ export const DEFAULT_CURIOS: Curio[] = [
     title_en: "Titivillus, the nightmare of scribes",
     text: "Podle středověkých mnichů obcházel skriptoria démon Titivillus. Sbíral do pytle všechna písmena, slova a slabiky, která unavení písaři přeskočili nebo zkomolili, a předkládal je u Posledního soudu.",
     text_en: "According to medieval monks, the demon Titivillus prowled the scriptorium, gathering into a sack every skipped letter, botched word, and mumbled syllable of weary scribes to present them on the Day of Judgment.",
-    source: "Traktát Caesaria z Heisterbachu, 13. století",
-    source_en: "Treatise of Caesarius of Heisterbach, 13th century",
+    source: "Johannes Galensis (Jan z Walesu), Tractatus de penitentia (cca 1285)",
+    source_en: "John of Wales (Johannes Galensis), Tractatus de penitentia (c. 1285)",
     questions: [
       {
         id: "curio-4-q1",
@@ -433,8 +433,8 @@ export const DEFAULT_CURIOS: Curio[] = [
     category_en: "Manuscript Painting",
     title: "Pravý původ slova miniatura",
     title_en: "The true origin of the word miniature",
-    text: "Slovo „miniatura“ nepůvodně neoznačovalo malý rozměr, nýbrž latinské slovo „minium“ – rumělku neboli červený oxid olovnatý, kterým iluminátoři obtahovali první písmena textu (rubrikovali).",
-    text_en: "The word 'miniature' did not originally denote small size; it derived from the Latin word 'minium' – red lead (vermilion), which medieval illuminators used to draw the initial letters and headings (rubrication).",
+    text: "Slovo „miniatura“ nepůvodně neoznačovalo malý rozměr, nýbrž latinské slovo „minium“ – suřík neboli červený oxid olovnatý, kterým písaři a rubrikátoři vytahovali první písmena a nadpisy textu (rubrikovali).",
+    text_en: "The word 'miniature' did not originally denote small size; it derived from the Latin word 'minium' – red lead (lead tetroxide), which medieval rubricators used to highlight initial letters and headings.",
     source: "Středověká kodikologie",
     source_en: "Medieval Codicology",
     questions: [
@@ -463,20 +463,20 @@ export const DEFAULT_CURIOS: Curio[] = [
         question: "Jakou barvou zářilo minium při zdobení rubrik a začátků odstavců?",
         question_en: "What color did minium give to rubricated headings and initial letters?",
         options: [
-          "Výraznou rumělkově červenou (oranžovočervenou)",
+          "Oranžovočervenou (suřík – červený oxid olovnatý)",
           "Sytě blankytně modrou z horských nerostů",
           "Temně smaragdově zelenou",
           "Matně stříbrnou ze směsi cínu",
         ],
         options_en: [
-          "Vivid red-orange (red lead / vermilion)",
+          "Vivid red-orange (red lead)",
           "Deep sky-blue mined from mountain stone",
           "Dark emerald green",
           "Matte silver ground from pewter",
         ],
         correctIndex: 0,
-        explanation: "Červeným miniem i rubrikou (z lat. ruber – červený) se zvýrazňovaly nadpisy, svátky v kalendáři a iniciály.",
-        explanation_en: "Vivid red minium—alongside rubrication (from Latin ruber, red)—highlighted headings, feast days, and initials.",
+        explanation: "Suříkem (minium) i červeným okrem (rubrica, z lat. ruber – červený) se zvýrazňovaly nadpisy, svátky v kalendáři a iniciály.",
+        explanation_en: "Vivid red lead (minium)—alongside rubrication (from Latin ruber, red)—highlighted headings, feast days, and initials.",
       },
     ],
   },
@@ -1135,10 +1135,10 @@ export const DEFAULT_CURIOS: Curio[] = [
     category_en: "Scribes & Artists",
     title: "Středověké písařky: Guda a houpající se Claricia",
     title_en: "Medieval Women Scribes: Guda & Claricia",
-    text: "Rukopisy neopisovali jen muži. Ve frankfurtském homiliáři z 12. století se malířka a písařka Guda podepsala přímo uvnitř zdobené iniciály D svým autoportrétem: „Guda, hříšná žena, napsala a namalovala tuto knihu.“ V augsburském žaltáři kolem roku 1200 se zase výtvarnice Claricia zpodobnila, jak se houpe na ocásku písmene Q.",
-    text_en: "Copying codices was not solely men's work. In a 12th-century Frankfurt homiliary, the scribe and painter Guda tucked her self-portrait inside an initial D with the motto: 'Guda, a sinful woman, wrote and painted this book.' In an Augsburg psalter from around 1200, Claricia playfully portrayed herself swinging from the tail of the letter Q.",
-    source: "Stadt- und Universitätsbibliothek Frankfurt, MS Barth. 42; Walters Art Museum, MS W.26",
-    source_en: "Frankfurt University Library, MS Barth. 42; Walters Art Museum, MS W.26 (Claricia Psalter)",
+    text: "Rukopisy neopisovali jen muži. Ve frankfurtském homiliáři z 12. století se malířka a písařka Guda podepsala přímo uvnitř zdobené iniciály D svým autoportrétem: „Guda, hříšná žena, napsala a namalovala tuto knihu.“ V augsburském žaltáři kolem roku 1200 je zase pod iniciálou Q zobrazena mladá Claricia (považovaná za laickou žákyni či iluminátorku), jak se houpe na spodním oblouku písmene.",
+    text_en: "Copying codices was not solely men's work. In a 12th-century Frankfurt homiliary, the scribe and painter Guda tucked her self-portrait inside an initial D with the motto: 'Guda, a sinful woman, wrote and painted this book.' In an Augsburg psalter from around 1200, young Claricia—regarded as a lay student or illuminator—is portrayed swinging playfully beneath the letter Q.",
+    source: "Stadt- und Universitätsbibliothek Frankfurt, MS Barth. 42; Walters Art Museum, MS W.26, fol. 64r",
+    source_en: "Frankfurt University Library, MS Barth. 42; Walters Art Museum, MS W.26, fol. 64r (Claricia Psalter)",
     questions: [
       {
         id: "curio-23-q1",
@@ -1345,17 +1345,17 @@ export const DEFAULT_CURIOS: Curio[] = [
     id: "curio-27",
     category: "Knihovny a poklady",
     category_en: "Libraries & Treasures",
-    title: "Knihovna Karolina a 114 svazků Viléma z Hazmburka",
-    title_en: "The Carolinum Library & 114 Volumes of Hasenburg",
-    text: "Když císař Karel IV. roku 1366 založil první pražskou univerzitní kolej zvanou později Karolinum, potřebovali mistři a studenti spolehlivé knihy. Panovník proto roku 1370 vykoupil knihovnu po zesnulém vyšehradském proboštovi a děkanovi Vilémovi z Hazmburka o úctyhodných 114 rukopisných svazcích a daroval ji koleji.",
-    text_en: "When Emperor Charles IV endowed Prague's first university college (later the Carolinum) in 1366, masters and scholars urgently needed reference texts. In 1370 the Emperor purchased the 114-manuscript library of the late Dean William of Hasenburg (Vilém z Hazmburka) to furnish the college shelves.",
-    source: "Dějiny Univerzity Karlovy · Zakládací listina Karolina (1366–1370)",
-    source_en: "History of Charles University · Carolinum Endowments (1366–1370)",
+    title: "Knihovna Karolina a 114 svazků Viléma z Lestkova",
+    title_en: "The Carolinum Library & 114 Volumes of William of Lestkov",
+    text: "Když císař Karel IV. roku 1366 založil první pražskou univerzitní kolej zvanou později Karolinum, potřebovali mistři a studenti spolehlivé knihy. Panovník proto roku 1370 odkoupil z pozůstalosti po zemřelém vyšehradském děkanovi a svém diplomatovi Vilémovi z Lestkova († 1369) rozsáhlou knihovnu čítající 114 rukopisných svazků a věnoval ji koleji.",
+    text_en: "When Emperor Charles IV endowed Prague's first university college (later the Carolinum) in 1366, masters and scholars urgently needed reference texts. In 1370 the Emperor purchased the 114-manuscript library of the late Vyšehrad Dean and royal diplomat William of Lestkov (Vilém z Lestkova, † 1369) to furnish the college shelves.",
+    source: "Dějiny Univerzity Karlovy · Nákup knihovny Viléma z Lestkova (1370)",
+    source_en: "History of Charles University · Purchase of William of Lestkov's Library (1370)",
     questions: [
       {
         id: "curio-27-q1",
-        question: "Kolik rukopisů získala kolej Karolinum kolem roku 1370 z pozůstalosti Viléma z Hazmburka?",
-        question_en: "How many manuscripts did Charles IV acquire from William of Hasenburg's library around 1370 for the Carolinum?",
+        question: "Kolik rukopisů získala kolej Karolinum roku 1370 z pozůstalosti vyšehradského děkana Viléma z Lestkova?",
+        question_en: "How many manuscripts did Charles IV acquire from William of Lestkov's library in 1370 for the Carolinum?",
         options: ["114 rukopisných svazků", "Pouhých 7 žaltářů", "Více než 4 000 tištěných knih", "Přesně 12 evangeliářů"],
         options_en: ["114 manuscript volumes", "Only 7 psalters", "Over 4,000 printed books", "Exactly 12 Gospel books"],
         correctIndex: 0,
@@ -2044,9 +2044,8 @@ export function mergeCuriosWithDefaults(stored: Curio[] | null | undefined): Cur
     const def = byId.get(item.id) || DEFAULT_CURIOS.find((d) => d.title === item.title);
     if (!def) return item;
     return {
-      ...def,
       ...item,
-      questions: item.questions && item.questions.length > 0 ? item.questions : def.questions,
+      ...def,
     };
   });
 
