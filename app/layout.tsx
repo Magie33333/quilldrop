@@ -1,28 +1,5 @@
 import type { Metadata } from "next";
-import { Newsreader, Nunito, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-
-const nunito = Nunito({
-  subsets: ["latin", "latin-ext"],
-  weight: ["700", "800", "900"],
-  variable: "--font-v5-display",
-  display: "swap",
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
-  variable: "--font-v5-sans",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-v5-serif",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Quilldrop | Středověká sběratelská hra z rukopisných kolofonů",
@@ -50,11 +27,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="cs"
-      suppressHydrationWarning
-      className={`${nunito.variable} ${jakarta.variable} ${newsreader.variable}`}
-    >
+    <html lang="cs" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
       <body suppressHydrationWarning className="antialiased">
         {children}
       </body>
