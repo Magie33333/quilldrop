@@ -1,7 +1,12 @@
 import type { User } from "@supabase/supabase-js";
 import { HEURIST_COLOPHONS } from "@/app/data/colophons.generated";
 import type { IlluminationMosaicItem } from "@/app/data/illuminations";
-import { DEFAULT_QUESTIONS, type HighlightRegion, type QuestionData } from "@/app/data/questions.generated";
+import {
+  CURATED_MOOD_QUESTIONS,
+  DEFAULT_QUESTIONS,
+  type HighlightRegion,
+  type QuestionData,
+} from "@/app/data/questions.generated";
 import type { Language } from "@/app/data/translations";
 import type { PackQuality } from "@/app/levels";
 import {
@@ -249,10 +254,7 @@ export async function fetchLiveQuestions(
   existingCards: Card[]
 ): Promise<{ questions: QuestionData[]; extraCards: Card[] }> {
   try {
-    const { data, error } = await supabase
-      .from("game_questions")
-      .select("*")
-      .eq("is_active", true);
+    const { data, error } = await supabase.from("game_questions").select("*");
 
     if (error || !data || data.length === 0) {
       return { questions: DEFAULT_QUESTIONS, extraCards: [] };
@@ -268,10 +270,34 @@ export async function fetchLiveQuestions(
         Boolean(q.card_id)
     );
 
+    const normalizeQuote = (text?: string | null) =>
+      (text || "").trim().toLowerCase().replace(/\s+/g, " ");
+
+    // Poznamenáme si všechny karty a citáty spravované v DB (včetně neaktivních, aby úpravy/vypnutí ve Studiu měly přednost)
+    const studioControlledMoodCards = new Set<string>();
+    const studioControlledQuoteKeys = new Set<string>();
+    for (const q of structuredRows) {
+      const extra = (q.options as StructuredOptions) || {};
+      const kind = (q.game_kind === "paleo" || q.game_kind === "cipher" ? q.game_kind : "mood") as GameKind;
+      const resolvedHighlights = extra.highlight_regions || q.highlight_regions || undefined;
+      const resolvedTarget = extra.target_transcription || q.target_transcription || undefined;
+      const resolvedMode = (
+        extra.mode ||
+        q.mode ||
+        (resolvedHighlights || resolvedTarget ? "transcription" : kind === "paleo" ? "script" : kind)
+      ) as QuestionData["mode"];
+      if (q.card_id && (kind === "mood" || resolvedMode === "mood")) {
+        studioControlledMoodCards.add(String(q.card_id));
+      }
+      studioControlledQuoteKeys.add(`${resolvedMode}::${normalizeQuote(q.quote)}`);
+    }
+
     const seenKeys = new Set<string>();
     const dbQuestions: QuestionData[] = [];
 
     for (const q of structuredRows) {
+      if (q.is_active === false) continue;
+
       const extra = (q.options as StructuredOptions) || {};
       const opts = Array.isArray(extra.choices) ? extra.choices : [];
       const optsEn = Array.isArray(extra.choices_en)
@@ -293,7 +319,7 @@ export async function fetchLiveQuestions(
         continue;
       }
 
-      const dedupeKey = `${resolvedMode}::${(q.quote || "").trim().toLowerCase()}`;
+      const dedupeKey = `${resolvedMode}::${normalizeQuote(q.quote)}`;
       if (seenKeys.has(dedupeKey)) continue;
       seenKeys.add(dedupeKey);
 
@@ -322,16 +348,37 @@ export async function fetchLiveQuestions(
         hint: extra.hint || q.hint || undefined,
         hint_en: extra.hint_en || q.hint_en || undefined,
         difficulty: (q.difficulty as QuestionData["difficulty"]) || "medium",
-        is_active: q.is_active !== false,
+        is_active: true,
         highlight_regions: resolvedHighlights,
         target_transcription: resolvedTarget,
         accepted_variants: extra.accepted_variants || q.accepted_variants || undefined,
       });
     }
 
+    // Doplníme lokální kurátorované otázky pro Náladu písaře, pokud je Studio ještě nepřepsalo / nevypnulo
+    const extraMoodQuestions: QuestionData[] = [];
+    for (const mq of CURATED_MOOD_QUESTIONS) {
+      const cardId = mq.card_id ? String(mq.card_id) : "";
+      const quoteKey = `mood::${normalizeQuote(mq.quote)}`;
+      if (cardId && studioControlledMoodCards.has(cardId)) continue;
+      if (studioControlledQuoteKeys.has(quoteKey) || seenKeys.has(quoteKey)) continue;
+      seenKeys.add(quoteKey);
+      extraMoodQuestions.push(mq);
+    }
+
+    const mergedBase = [...dbQuestions, ...extraMoodQuestions];
+    const hasCipher = mergedBase.some(
+      (q) => q.game_kind === "cipher" || q.mode === "cipher" || q.mode === "script"
+    );
+    const cipherFallbacks = !hasCipher
+      ? DEFAULT_QUESTIONS.filter((dq) => dq.game_kind === "cipher")
+      : [];
+
+    const combinedQuestions = [...mergedBase, ...cipherFallbacks];
+
     const missingCardIds = Array.from(
       new Set(
-        dbQuestions
+        combinedQuestions
           .filter(
             (q) =>
               q.card_id &&
@@ -359,18 +406,7 @@ export async function fetchLiveQuestions(
       }
     }
 
-    const hasMood = dbQuestions.some((q) => q.game_kind === "mood" || q.mode === "mood");
-    const hasCipher = dbQuestions.some(
-      (q) => q.game_kind === "cipher" || q.mode === "cipher" || q.mode === "script"
-    );
-
-    const fallbackExtras = DEFAULT_QUESTIONS.filter((dq) => {
-      if (dq.game_kind === "mood" && !hasMood) return true;
-      if (dq.game_kind === "cipher" && !hasCipher) return true;
-      return false;
-    });
-
-    return { questions: [...dbQuestions, ...fallbackExtras], extraCards };
+    return { questions: combinedQuestions, extraCards };
   } catch {
     return { questions: DEFAULT_QUESTIONS, extraCards: [] };
   }
