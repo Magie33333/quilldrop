@@ -1,9 +1,9 @@
 -- ==============================================================================
--- QUILLDROP: Příprava 7 uživatelem schválených karet ke kontrole (4× Unique, 3× Legendary)
+-- QUILLDROP: Publikování 7 kurátorovaných karet do hry (4× Unique, 3× Legendary)
 -- Vygenerováno a vizuálně ověřeno podle originálních skenů i odborných katalogů.
--- Vkládá kolofony do `public.colophons` a karty do `public.cards` se `status = 'review'`.
--- Bezpečné pro opakované spuštění (idempotentní přes ON CONFLICT); již publikované
--- karty se nepřepisují.
+-- Vkládá kolofony do `public.colophons` a karty do `public.cards` se `status = 'published'`
+-- pod autorstvím editora Vojtěcha Benýška.
+-- Bezpečné pro opakované spuštění (idempotentní přes ON CONFLICT).
 -- ==============================================================================
 
 BEGIN;
@@ -50,7 +50,7 @@ WITH upserted_colophon AS (
 INSERT INTO public.cards (
   colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
   mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
-  created_by_name, updated_by_name
+  created_by, created_by_name, updated_by, updated_by_name
 )
 SELECT
   id,
@@ -62,12 +62,14 @@ SELECT
   'Early 13th-century manuscript featuring alternating red and blue calligraphic blocks and rhymed blessings for the scribe Ulricus.',
   'colour change',
   'Q',
-  'review',
+  'published',
   'https://imagines.manuscriptorium.com/loris/MZK___-MZKB__A_60________1QWZ5X1-xx/id_0189v/full/full/0/default.jpg',
   16, 47, 45, 28,
   'https://imagines.manuscriptorium.com/loris/MZK___-MZKB__A_60________1QWZ5X1-xx/id_0189v',
-  'Kurátorský výběr',
-  'Kurátorský výběr'
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek',
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek'
 FROM upserted_colophon
 ON CONFLICT (slug) DO UPDATE SET
   colophon_id = EXCLUDED.colophon_id,
@@ -84,6 +86,7 @@ ON CONFLICT (slug) DO UPDATE SET
   crop_w = EXCLUDED.crop_w,
   crop_h = EXCLUDED.crop_h,
   iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by = EXCLUDED.updated_by,
   updated_by_name = EXCLUDED.updated_by_name,
   updated_at = NOW()
 WHERE public.cards.status <> 'published';
@@ -130,7 +133,7 @@ WITH upserted_colophon AS (
 INSERT INTO public.cards (
   colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
   mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
-  created_by_name, updated_by_name
+  created_by, created_by_name, updated_by, updated_by_name
 )
 SELECT
   id,
@@ -142,12 +145,14 @@ SELECT
   'Masterful rhymed alphabet riddle encoding the name ADAM by letter positions (1st + 4th + 1st + 12th) paired with a Roman-numeral puzzle and modest apology.',
   'scribal voice',
   'Q',
-  'review',
+  'published',
   'https://img.scribes.ff.cuni.cz/Praha/Kralovska_kanonie_premonstratu_na_Strahove/DF_III_15/DF_III_15_f151r.JPG',
   14, 52, 72, 28,
   NULL,
-  'Kurátorský výběr',
-  'Kurátorský výběr'
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek',
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek'
 FROM upserted_colophon
 ON CONFLICT (slug) DO UPDATE SET
   colophon_id = EXCLUDED.colophon_id,
@@ -164,6 +169,7 @@ ON CONFLICT (slug) DO UPDATE SET
   crop_w = EXCLUDED.crop_w,
   crop_h = EXCLUDED.crop_h,
   iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by = EXCLUDED.updated_by,
   updated_by_name = EXCLUDED.updated_by_name,
   updated_at = NOW()
 WHERE public.cards.status <> 'published';
@@ -210,7 +216,7 @@ WITH upserted_colophon AS (
 INSERT INTO public.cards (
   colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
   mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
-  created_by_name, updated_by_name
+  created_by, created_by_name, updated_by, updated_by_name
 )
 SELECT
   id,
@@ -222,12 +228,14 @@ SELECT
   'Timeless Prague university confession from 1410–1420 following a treatise on logical fallacies, complete with ornamental alphabet pen-trials underneath.',
   'scribal voice',
   'Q',
-  'review',
+  'published',
   'https://imagines.manuscriptorium.com/loris/AIPDIG-NKCR__XIV_F_20____2W89YI1-cs/ID0144v/full/full/0/default.jpg',
   2, 51, 84, 17,
   'https://imagines.manuscriptorium.com/loris/AIPDIG-NKCR__XIV_F_20____2W89YI1-cs/ID0144v',
-  'Kurátorský výběr',
-  'Kurátorský výběr'
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek',
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek'
 FROM upserted_colophon
 ON CONFLICT (slug) DO UPDATE SET
   colophon_id = EXCLUDED.colophon_id,
@@ -244,6 +252,7 @@ ON CONFLICT (slug) DO UPDATE SET
   crop_w = EXCLUDED.crop_w,
   crop_h = EXCLUDED.crop_h,
   iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by = EXCLUDED.updated_by,
   updated_by_name = EXCLUDED.updated_by_name,
   updated_at = NOW()
 WHERE public.cards.status <> 'published';
@@ -290,7 +299,7 @@ WITH upserted_colophon AS (
 INSERT INTO public.cards (
   colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
   mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
-  created_by_name, updated_by_name
+  created_by, created_by_name, updated_by, updated_by_name
 )
 SELECT
   id,
@@ -302,12 +311,14 @@ SELECT
   'Celebrated Goliardic drinking satire complete with mensural musical notation inside the famous 15th-century Strahov Codex.',
   'graphical element',
   'Q',
-  'review',
+  'published',
   'https://imagines.manuscriptorium.com/loris/AIPDIG-KKPS__DG_IV_47____34D3PY9-cs/id402/full/full/0/default.jpg',
   11, 6, 85, 36,
   'https://imagines.manuscriptorium.com/loris/AIPDIG-KKPS__DG_IV_47____34D3PY9-cs/id402',
-  'Kurátorský výběr',
-  'Kurátorský výběr'
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek',
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek'
 FROM upserted_colophon
 ON CONFLICT (slug) DO UPDATE SET
   colophon_id = EXCLUDED.colophon_id,
@@ -324,6 +335,7 @@ ON CONFLICT (slug) DO UPDATE SET
   crop_w = EXCLUDED.crop_w,
   crop_h = EXCLUDED.crop_h,
   iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by = EXCLUDED.updated_by,
   updated_by_name = EXCLUDED.updated_by_name,
   updated_at = NOW()
 WHERE public.cards.status <> 'published';
@@ -370,7 +382,7 @@ WITH upserted_colophon AS (
 INSERT INTO public.cards (
   colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
   mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
-  created_by_name, updated_by_name
+  created_by, created_by_name, updated_by, updated_by_name
 )
 SELECT
   id,
@@ -382,12 +394,14 @@ SELECT
   'Rare rubricated colophon by a named woman scribe: Sister Magdalena Topplerin of the reformed Maria Medingen Dominican convent asks readers to pray for her.',
   'colour change',
   'Q',
-  'review',
+  'published',
   'https://imagines.manuscriptorium.com/loris/KNM___-NMP___XIII_C_20___24U1WL1-en/id418/full/full/0/default.jpg',
   54, 55, 41, 28,
   'https://imagines.manuscriptorium.com/loris/KNM___-NMP___XIII_C_20___24U1WL1-en/id418',
-  'Kurátorský výběr',
-  'Kurátorský výběr'
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek',
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek'
 FROM upserted_colophon
 ON CONFLICT (slug) DO UPDATE SET
   colophon_id = EXCLUDED.colophon_id,
@@ -404,6 +418,7 @@ ON CONFLICT (slug) DO UPDATE SET
   crop_w = EXCLUDED.crop_w,
   crop_h = EXCLUDED.crop_h,
   iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by = EXCLUDED.updated_by,
   updated_by_name = EXCLUDED.updated_by_name,
   updated_at = NOW()
 WHERE public.cards.status <> 'published';
@@ -450,7 +465,7 @@ WITH upserted_colophon AS (
 INSERT INTO public.cards (
   colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
   mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
-  created_by_name, updated_by_name
+  created_by, created_by_name, updated_by, updated_by_name
 )
 SELECT
   id,
@@ -462,12 +477,14 @@ SELECT
   'Extraordinary witness from 17 July 1417 in one of the earliest surviving Hussite miscellanies (Jan Hus & Jakoubek of Stříbro): a red-ruled colophon to De ecclesia testifying that Hus was burned at Constance for faithfully preaching evangelical truth.',
   'highlighted writing',
   'Q',
-  'review',
+  'published',
   'https://digital.slub-dresden.de/data/kitodo/SammJoHuu_1810084571/SammJoHuu_1810084571_tif/jpegs/00000336.tif.large.jpg',
   26, 47, 71, 42,
   'https://images.iiif.slub-dresden.de/iiif/2/data%2Fkitodo%2FSammJoHuu_1810084571%2FSammJoHuu_1810084571_tif%2Fjpegs%2F00000336.tif.large.jpg',
-  'Kurátorský výběr',
-  'Kurátorský výběr'
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek',
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek'
 FROM upserted_colophon
 ON CONFLICT (slug) DO UPDATE SET
   colophon_id = EXCLUDED.colophon_id,
@@ -484,6 +501,7 @@ ON CONFLICT (slug) DO UPDATE SET
   crop_w = EXCLUDED.crop_w,
   crop_h = EXCLUDED.crop_h,
   iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by = EXCLUDED.updated_by,
   updated_by_name = EXCLUDED.updated_by_name,
   updated_at = NOW()
 WHERE public.cards.status <> 'published';
@@ -530,7 +548,7 @@ WITH upserted_colophon AS (
 INSERT INTO public.cards (
   colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
   mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
-  created_by_name, updated_by_name
+  created_by, created_by_name, updated_by, updated_by_name
 )
 SELECT
   id,
@@ -542,12 +560,14 @@ SELECT
   'Exceptionally rare pen-drawn face of the scribe Petrus himself right beside his 1442 colophon and playful German interjections ''nicht''.',
   'graphical element',
   'Q',
-  'review',
+  'published',
   'https://imagines.manuscriptorium.com/loris/AIPDIG-NKCR__V_H_1_______1SW8HD1-cs/ID0234v/full/full/0/default.jpg',
   4, 1, 88, 16,
   'https://imagines.manuscriptorium.com/loris/AIPDIG-NKCR__V_H_1_______1SW8HD1-cs/ID0234v',
-  'Kurátorský výběr',
-  'Kurátorský výběr'
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek',
+  'c8c1ee9f-0034-4f85-b5f3-beabbbcac2d7'::uuid,
+  'Vojtěch Benýšek'
 FROM upserted_colophon
 ON CONFLICT (slug) DO UPDATE SET
   colophon_id = EXCLUDED.colophon_id,
@@ -564,6 +584,7 @@ ON CONFLICT (slug) DO UPDATE SET
   crop_w = EXCLUDED.crop_w,
   crop_h = EXCLUDED.crop_h,
   iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by = EXCLUDED.updated_by,
   updated_by_name = EXCLUDED.updated_by_name,
   updated_at = NOW()
 WHERE public.cards.status <> 'published';
