@@ -1,5 +1,5 @@
 -- ==============================================================================
--- QUILLDROP: Příprava 6 uživatelem schválených karet ke kontrole (3× Unique, 3× Legendary)
+-- QUILLDROP: Příprava 7 uživatelem schválených karet ke kontrole (4× Unique, 3× Legendary)
 -- Vygenerováno a vizuálně ověřeno podle originálních skenů i odborných katalogů.
 -- Vkládá kolofony do `public.colophons` a karty do `public.cards` se `status = 'review'`.
 -- Bezpečné pro opakované spuštění (idempotentní přes ON CONFLICT); již publikované
@@ -466,6 +466,86 @@ SELECT
   'https://digital.slub-dresden.de/data/kitodo/SammJoHuu_1810084571/SammJoHuu_1810084571_tif/jpegs/00000336.tif.large.jpg',
   26, 47, 71, 42,
   'https://images.iiif.slub-dresden.de/iiif/2/data%2Fkitodo%2FSammJoHuu_1810084571%2FSammJoHuu_1810084571_tif%2Fjpegs%2F00000336.tif.large.jpg',
+  'Kurátorský výběr',
+  'Kurátorský výběr'
+FROM upserted_colophon
+ON CONFLICT (slug) DO UPDATE SET
+  colophon_id = EXCLUDED.colophon_id,
+  title = EXCLUDED.title,
+  title_en = EXCLUDED.title_en,
+  rarity = EXCLUDED.rarity,
+  rarity_reason = EXCLUDED.rarity_reason,
+  rarity_reason_en = EXCLUDED.rarity_reason_en,
+  mood = EXCLUDED.mood,
+  sigil = EXCLUDED.sigil,
+  image_url = EXCLUDED.image_url,
+  crop_x = EXCLUDED.crop_x,
+  crop_y = EXCLUDED.crop_y,
+  crop_w = EXCLUDED.crop_w,
+  crop_h = EXCLUDED.crop_h,
+  iiif_endpoint = EXCLUDED.iiif_endpoint,
+  updated_by_name = EXCLUDED.updated_by_name,
+  updated_at = NOW()
+WHERE public.cards.status <> 'published';
+
+-- ------------------------------------------------------------------------------
+-- 7) #75459 · Autoportrét písaře Petra ze Zhořelce (Zhořelec, 1442) [Unique]
+-- ------------------------------------------------------------------------------
+WITH upserted_colophon AS (
+  INSERT INTO public.colophons (
+    heurist_id, manuscript_shelfmark, quote, translation_cs, translation_en,
+    scribe, place, year, locus, visual_note, features, formula_frequency, source_url
+  )
+  VALUES (
+    75459,
+    'Národní knihovna České republiky, V H 1',
+    'Expliciunt verba deponentialia in Grelicz [Gerlicz?, Gorlicz?] nicht etc. in secunda feria post dedicacionem nicht etc. 1442 fulgens memoria. Petrus.',
+    'Končí deponentní slovesa ve Zhořelci (?) — nic atd., v pondělí po posvěcení kostela — nic atd., 1442, zářící památka. Petr.',
+    'Here end the deponent verbs in Görlitz (?) — not etc., on the Monday after church dedication — not etc., 1442, shining memory. Petrus.',
+    'Petrus',
+    'Zhořelec (Görlitz)',
+    1442,
+    '195v',
+    'Jednořádkový až dvouřádkový kolofon v horním okraji stránky doprovází přímo vlevo drobná perokresba tváře písaře s jmenovkou Petrus.',
+    ARRAY['Kresba', 'Rubrika', 'Šifra', 'Rasura'],
+    1,
+    'https://imagines.manuscriptorium.com/loris/AIPDIG-NKCR__V_H_1_______1SW8HD1-cs/ID0234v/full/full/0/default.jpg'
+  )
+  ON CONFLICT (heurist_id) DO UPDATE SET
+    manuscript_shelfmark = EXCLUDED.manuscript_shelfmark,
+    quote = EXCLUDED.quote,
+    translation_cs = EXCLUDED.translation_cs,
+    translation_en = EXCLUDED.translation_en,
+    scribe = EXCLUDED.scribe,
+    place = EXCLUDED.place,
+    year = EXCLUDED.year,
+    locus = EXCLUDED.locus,
+    visual_note = EXCLUDED.visual_note,
+    features = EXCLUDED.features,
+    formula_frequency = EXCLUDED.formula_frequency,
+    source_url = EXCLUDED.source_url,
+    updated_at = NOW()
+  RETURNING id
+)
+INSERT INTO public.cards (
+  colophon_id, slug, title, title_en, rarity, rarity_reason, rarity_reason_en,
+  mood, sigil, status, image_url, crop_x, crop_y, crop_w, crop_h, iiif_endpoint,
+  created_by_name, updated_by_name
+)
+SELECT
+  id,
+  'card-75459',
+  'Autoportrét písaře Petra ze Zhořelce',
+  'Self-Portrait of Scribe Petrus of Görlitz',
+  'Unique',
+  'Mimořádně vzácná dobová perokresba tváře samotného písaře Petra přímo vedle záhlavního kolofonu a škrtnutých slov „nicht“ z roku 1442.',
+  'Exceptionally rare pen-drawn face of the scribe Petrus himself right beside his 1442 colophon and playful German interjections ''nicht''.',
+  'graphical element',
+  'Q',
+  'review',
+  'https://imagines.manuscriptorium.com/loris/AIPDIG-NKCR__V_H_1_______1SW8HD1-cs/ID0234v/full/full/0/default.jpg',
+  4, 1, 88, 16,
+  'https://imagines.manuscriptorium.com/loris/AIPDIG-NKCR__V_H_1_______1SW8HD1-cs/ID0234v',
   'Kurátorský výběr',
   'Kurátorský výběr'
 FROM upserted_colophon
