@@ -250,6 +250,140 @@ type StructuredOptions = {
   hint_en?: string;
 };
 
+const DB_MOOD_QUALITY_OVERRIDES: Record<string, Partial<QuestionData>> = {
+  "43360c25-5776-4c87-ae9b-3df3653214b7": {
+    title: "Tři dřeva pro zloděje",
+    title_en: "Three Pieces of Wood",
+    explanation:
+      "Písař hrozí zloději šibenicí – středověké spojení ‚tři dřeva‘ (tribus lignis) označovalo šibeniční konstrukci ze dvou sloupků a břevna.",
+    explanation_en:
+      "The scribe threatens any thief with the gallows — the medieval phrase 'three pieces of wood' (tribus lignis) meant the two posts and crossbeam of a gallows.",
+    hint: "Všimněte si hrozby zloději („Qui te furetur“) a výrazu „tři dřeva“.",
+    hint_en: "Notice the threat to a thief ('Qui te furetur') and the medieval phrase 'three pieces of wood'.",
+  },
+  "c478a5b8-c292-4eaf-b2eb-7866a2ddbadd": {
+    title: "Zakalily se mi oči",
+    title_en: "My Eyes Have Grown Dim",
+    options: [
+      ["😌", "Úleva a vděčnost za dokončení díla"],
+      ["🍺", "Touha po dobrém vínu či pivu a odpočinku"],
+      ["👁️", "Tělesná únava a vysílení zraku z dlouhého psaní"],
+      ["😡", "Rozladění a hněv na nekvalitní pergamen"],
+    ],
+    options_en: [
+      ["😌", "Relief and gratitude upon completing the task"],
+      ["🍺", "Craving a draught of good wine or ale and rest"],
+      ["👁️", "Physical fatigue and strained eyesight from long writing"],
+      ["😡", "Frustration and wrath over flawed parchment"],
+    ],
+    correct_index: 2,
+    explanation:
+      "Písař si stěžuje na tělesnou únavu ze své práce, konkrétně na zesláblý a zakalený zrak po dlouhém opisování.",
+    explanation_en:
+      "The scribe complains of physical fatigue caused by his labor, specifically weakened and dimmed eyesight.",
+    hint: "Všimněte si zmínky o zakalených očích a námaze („laborem“).",
+    hint_en: "Notice the mention of dimmed eyes caused by hard labor ('laborem').",
+  },
+  "e2fd3e7e-13cc-4a2a-b38d-fc1e5bc41ece": {
+    title: "Toť jest tak — žádám odměnu",
+    title_en: "So It Is — Reward Requested",
+    options: [
+      ["😌", "Úleva a vděčnost za dokončení díla"],
+      ["💰", "Touha po odměně za odvedenou práci"],
+      ["✍️", "Bolest ruky a tělesná únava"],
+      ["😡", "Rozladění a hněv na nekvalitní pergamen"],
+    ],
+    options_en: [
+      ["😌", "Relief and gratitude upon completing the task"],
+      ["💰", "A desire for a reward for the work done"],
+      ["✍️", "Aching fingers and physical exhaustion"],
+      ["😡", "Frustration and wrath over flawed parchment"],
+    ],
+    correct_index: 1,
+    hint: "Sledujte úplně poslední latinskou větu kolofonu („mercedem posco laboris“).",
+    hint_en: "Focus on the very last Latin sentence of the colophon ('mercedem posco laboris').",
+  },
+  "430e134b-8c4f-4f34-a6a9-60574f71cd62": {
+    title: "Už s tím chci přestat",
+    title_en: "I Want to Stop Now",
+    translation_cs: "A já s tím chci přestat, kněže Jane z Velešína. Léta Páně [14]58.",
+    translation_en: "And I want to stop with this, Father John of Velešín. Year of our Lord [14]58.",
+    options: [
+      ["😌", "Úleva a vděčnost za dokončení díla"],
+      ["🍺", "Touha po dobrém vínu či pivu a odpočinku"],
+      ["✍️", "Bolest ruky a tělesná únava"],
+      ["😡", "Rozladění a přímé přání přestat pro zadavatele psát"],
+    ],
+    options_en: [
+      ["😌", "Relief and gratitude upon completing the task"],
+      ["🍺", "Craving a draught of good wine or ale and rest"],
+      ["✍️", "Aching fingers and physical exhaustion"],
+      ["😡", "Frustration and a direct wish to stop writing for his patron"],
+    ],
+    correct_index: 3,
+    explanation:
+      "Písař je zjevně rozladěný a bez okolků oslovuje svého zadavatele (kněze Jana z Velešína) s přáním už s psaním skončit.",
+    explanation_en:
+      "The scribe is visibly frustrated and bluntly addresses his patron (Father John of Velešín) with his wish to stop writing.",
+    hint: "Všimněte si přání, které písař vyjadřuje, i tónu, jakým oslovuje zadavatele.",
+    hint_en: "Observe what the scribe wishes for and the blunt tone he uses toward his patron.",
+  },
+  "f179a68a-5e5f-4b64-b851-672e3655619a": {
+    title: "Odměna pro písaře v Telči",
+    title_en: "Reward for the Telč Scribe",
+    intro: "Co písař důrazně připomíná v závěru tohoto kolofonu z Telče?",
+    intro_en: "What does the scribe firmly emphasize at the close of this Telč colophon?",
+    translation_cs:
+      "Končí Písně písní pana Petra, kazatele v Telči. Po dokončení knihy budiž chvála a sláva Kristu. Léta Páně 1384 v oktávu Zjevení Páně. AMEN.\nKdo tě ukradne, ať je pověšen na tři dřeva, amen. Ve jménu Páně ať je požehnáno toto kadidlo atd. Knihu neodnesete, dokud nezaplatíte závěrečnou odměnu. Toto napsal ten, kdo se teprve učí psát atd. Dílo je u konce, za svou práci žádám odměnu.",
+    translation_en:
+      "Here ends the Song of Songs of Master Peter, preacher in Telč. With the book finished, praise and glory to Christ. Year of the Lord 1384 in the octave of Epiphany. AMEN.\nWhoever steals you, let him hang on three pieces of wood, amen. In the name of the Lord may this incense be blessed, etc. You shall not carry off the book until you pay the closing fee. He wrote this who is only learning to write, etc. The work has reached its end; I ask for a reward for my labor.",
+    options: [
+      ["🕊️", "Ochotu darovat knihu zdarma chudým bez nároku na mzdu"],
+      ["🍺", "Prosbu o pozvání na sváteční hostinu u opata"],
+      ["😡", "Rozhněvání z nekvalitního pergamenu a chybné předlohy"],
+      ["💰", "Rázný požadavek na slíbenou odměnu před předáním knihy"],
+    ],
+    options_en: [
+      ["🕊️", "Willingness to donate the book free to the poor without wages"],
+      ["🍺", "A request to be invited to an abbot's holiday banquet"],
+      ["😡", "Wrath over flawed parchment and a corrupt exemplar"],
+      ["💰", "A firm insistence on his promised reward before handing over the book"],
+    ],
+    correct_index: 3,
+    explanation:
+      "Písař tu dokonce dvakrát připomíná svůj nárok na odměnu: nejprve varuje ‚Knihu neodnesete, dokud nezaplatíte‘ a nakonec přidává slavný verš ‚Finis adest operis, mercedem posco laboris‘.",
+    explanation_en:
+      "The scribe insists on payment twice: first warning 'You shall not carry off the book until you pay', then closing with 'Finis adest operis, mercedem posco laboris'.",
+    hint: "Zaměřte se na větu ‚Non librum deportabitis…‘ a samý konec kolofonu.",
+    hint_en: "Focus on 'Non librum deportabitis…' and the final sentence of the colophon.",
+  },
+  "bb964663-fc58-4443-8cad-05566cfc11ac": {
+    title: "Úděl nebešťanů a trest pro zloděje",
+    title_en: "Heavenly Reward and Thieves' Doom",
+    intro: "Jakým důrazným varováním zakončuje písař druhou část tohoto verše?",
+    intro_en: "What forceful warning does the scribe issue in the second half of this verse?",
+    options: [
+      ["👑", "Hrdost na mistrovské dokončení kodexu"],
+      ["🍷", "Žertovnou žádost o pohár vína za odvedenou práci"],
+      ["💀", "Kletbu na případného zloděje knihy"],
+      ["⏳", "Netrpělivost a radost, že je práce u konce"],
+    ],
+    options_en: [
+      ["👑", "Pride in masterfully completing the codex"],
+      ["🍷", "A jocular request for a cup of wine for his labor"],
+      ["💀", "A curse upon any thief of the book"],
+      ["⏳", "Impatience and joy that the labor is ended"],
+    ],
+    correct_index: 2,
+    explanation:
+      "Závěr obsahuje typickou knižní kletbu: zatímco písaři přeje nebeský úděl, zloději knihy (raptor libri) přivolává ‚smrt pyšných‘ jako odstrašující varování.",
+    explanation_en:
+      "The closing couplet pairs a heavenly wish for the scribe with a classic book curse invoking 'the death of the proud' upon any thief (raptor libri).",
+    hint: "Všimněte si závěrečného protikladu mířícího na ‚raptor libri‘ (zloděje knihy).",
+    hint_en: "Notice the closing warning aimed at 'raptor libri' (the thief of the book).",
+  },
+};
+
 export async function fetchLiveQuestions(
   existingCards: Card[]
 ): Promise<{ questions: QuestionData[]; extraCards: Card[] }> {
@@ -323,12 +457,8 @@ export async function fetchLiveQuestions(
       if (seenKeys.has(dedupeKey)) continue;
       seenKeys.add(dedupeKey);
 
-      let csExplanation = extra.explanation || q.explanation || undefined;
-      if (csExplanation === "The scribe complains of physical fatigue caused by his work, specifically of weakened or dimmed eyesight.") {
-        csExplanation = "Písař si stěžuje na tělesnou únavu ze své práce, konkrétně na zesláblý či zakalený zrak.";
-      }
-
-      dbQuestions.push({
+      const patch = DB_MOOD_QUALITY_OVERRIDES[q.id];
+      const baseItem: QuestionData = {
         id: q.id,
         card_id: q.card_id || undefined,
         game_kind: kind,
@@ -343,7 +473,7 @@ export async function fetchLiveQuestions(
         options: opts,
         options_en: optsEn,
         correct_index: Number(q.correct_index) || 0,
-        explanation: csExplanation,
+        explanation: extra.explanation || q.explanation || undefined,
         explanation_en: extra.explanation_en || q.explanation_en || undefined,
         hint: extra.hint || q.hint || undefined,
         hint_en: extra.hint_en || q.hint_en || undefined,
@@ -352,7 +482,9 @@ export async function fetchLiveQuestions(
         highlight_regions: resolvedHighlights,
         target_transcription: resolvedTarget,
         accepted_variants: extra.accepted_variants || q.accepted_variants || undefined,
-      });
+      };
+
+      dbQuestions.push(patch ? { ...baseItem, ...patch } : baseItem);
     }
 
     // Doplníme lokální kurátorované otázky pro Náladu písaře, pokud je Studio ještě nepřepsalo / nevypnulo

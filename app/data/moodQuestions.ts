@@ -80,8 +80,8 @@ export const CURATED_MOOD_QUESTIONS: QuestionData[] = [
     intro: "Jaké pocity provázely písaře v Čáslavi při dokončování rozsáhlé bible roku 1474?",
     intro_en: "What feelings accompanied the Čáslav scribe as he finished copying a large Bible in 1474?",
     quote: "Annus Domini 74 nunc cursitabat, et manus lassa laboriose fini appropinquabat. Porro in adventu Christi dominicam quam ante secundam, Czaslavia bibliam vere hanc probat terminandam. In extremo et adventu, Christe, miserum solve a cruciatu.",
-    translation_cs: "Právě probíhal rok Páně [14]74 a unavená ruka se namáhavě blížila ke konci… A při posledním příchodu, Kriste, vysvoboď ubohého z muk.",
-    translation_en: "The year of the Lord [14]74 was running its course, and the weary hand was laboriously drawing near to the end… At the final Advent, O Christ, free this wretched man from torment.",
+    translation_cs: "Právě probíhal rok Páně [14]74 a unavená ruka se namáhavě blížila ke konci. V adventu před druhou nedělí Čáslav dosvědčuje, že tato bible má být skutečně dokončena. A při posledním příchodu, Kriste, vysvoboď ubohého z muk.",
+    translation_en: "The year of the Lord [14]74 was running its course, and the weary hand was laboriously drawing near to the end. In Advent before the second Sunday, Čáslav bears witness that this Bible is truly to be completed. And at the final Advent, O Christ, free this wretched man from torment.",
     options: [
       ["🙏", "Velkou tělesnou únavu spojenou s pokornou modlitbou za spásu"],
       ["🍷", "Bujarou radost vyzývající mecenáše k hostině s vínem"],
@@ -752,8 +752,8 @@ export const CURATED_MOOD_QUESTIONS: QuestionData[] = [
     intro: "Jaké spojení povahových tónů zaznívá z obsáhlého kolofonu mnicha Prokopa?",
     intro_en: "What blend of tones emerges from Brother Procopius's elaborate closing colophon?",
     quote: "Lauda scriptorem, donec invenies meliorem. Scriptor pro precio postulat, ut fiat pro eo oracio Pater noster. Memor esto mei, sancta Maria, in conspectu Dei. Regina celi, letare, alleluia.",
-    translation_cs: "Chval písaře, dokud nenajdeš lepšího. Písař žádá jako odměnu, aby za něj byla pronesena modlitba Otčenáš. Pamatuj na mne, svatá Maria…",
-    translation_en: "Praise the scribe until you find a better one. The scribe asks as his reward that a Pater Noster be said for him. Remember me, Holy Mary…",
+    translation_cs: "Chval písaře, dokud nenajdeš lepšího. Písař žádá jako odměnu, aby za něj byla pronesena modlitba Otčenáš. Pamatuj na mne, svatá Maria, před Boží tváří. Královno nebes, raduj se, aleluja.",
+    translation_en: "Praise the scribe until you find a better one. The scribe asks as his reward that a Pater Noster be said for him. Remember me, Holy Mary, in the sight of God. Queen of Heaven, rejoice, alleluia.",
     options: [
       ["✨", "Zdravou hrdost na poctivou práci spojenou s mnichovou skromností"],
       ["💰", "Neústupný požadavek na vyplacení zlatých mincí za každou stránku"],
@@ -916,7 +916,7 @@ export const CURATED_MOOD_QUESTIONS: QuestionData[] = [
     translation_en: "I, Benedictus of Waldstein, provost of Litoměřice, delivered the inaugural lecture on the first book at St Dominic's convent in Bologna, on Friday in Easter week. Alleluia.",
     options: [
       ["🎓", "Sváteční hrdost na univerzitní milník a velikonoční radost"],
-      ["😔", "Stesk po rodné Litoměřici a odpor k italskému prostředí"],
+      ["😔", "Stesk po rodných Litoměřicích a odpor k italskému prostředí"],
       ["😴", "Otupělost z nekonečného opisování cizích kázání"],
       ["😨", "Strach před církevním vyšetřováním jeho přednášky"],
     ],
