@@ -191,34 +191,55 @@ export default function CodexScreen({
           <div className="q5-progress-fill emerald" style={{ width: `${Math.max(4, progressPct)}%` }} />
         </div>
 
-        {/* KLIKATELNÉ RARITY PILLS */}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className={`q5-chip ${rarityFilter === "All" ? "active" : ""}`}
-            onClick={() => {
-              setRarityFilter("All");
-              setSelectedSellRarities([]);
-              setVisibleLimit(PAGE_STEP);
-            }}
-          >
-            {t(lang, "Všechny vzácnosti", "All Rarities")} ({uniqueOwnedCount}/{visibleCards.length})
-          </button>
-          {RARITIES.map((r) => (
+        {/* BAREVNÁ ŠKÁLA A FILTR VZÁCNOSTI (OD BĚŽNÉ PO UNIKÁTNÍ) */}
+        <div className="q5-rarity-scale-wrap">
+          <div className="q5-rarity-scale-head">
+            <span className="q5-kicker" style={{ fontSize: 11 }}>
+              {t(lang, "Vzácnost karet (od běžné po unikátní)", "Rarity Order (Common → Unique)")}
+            </span>
             <button
-              key={r}
               type="button"
-              className={`q5-chip ${rarityFilter === r ? "active" : ""}`}
+              className={`q5-chip ${rarityFilter === "All" ? "active" : ""}`}
+              style={{ padding: "4px 11px", fontSize: 12 }}
               onClick={() => {
-                const nextRarity = rarityFilter === r ? "All" : r;
-                setRarityFilter(nextRarity);
-                setSelectedSellRarities(nextRarity === "All" ? [] : [nextRarity]);
+                setRarityFilter("All");
+                setSelectedSellRarities([]);
                 setVisibleLimit(PAGE_STEP);
               }}
             >
-              {rarityLabel(r, lang)} {rarityCounts[r].owned}/{rarityCounts[r].total}
+              {t(lang, "Všechny vzácnosti", "All Rarities")} ({uniqueOwnedCount}/{visibleCards.length})
             </button>
-          ))}
+          </div>
+
+          <div className="q5-rarity-ladder" role="group" aria-label={t(lang, "Pořadí vzácnosti karet", "Card rarity order")}>
+            {RARITIES.map((r, idx) => {
+              const isSelected = rarityFilter === r;
+              const rSlug = r.toLowerCase();
+              return (
+                <div key={r} className="q5-rarity-step">
+                  <button
+                    type="button"
+                    className={`q5-rarity-pill r-${rSlug} ${isSelected ? "active" : ""}`}
+                    onClick={() => {
+                      const nextRarity = isSelected ? "All" : r;
+                      setRarityFilter(nextRarity);
+                      setSelectedSellRarities(nextRarity === "All" ? [] : [nextRarity]);
+                      setVisibleLimit(PAGE_STEP);
+                    }}
+                  >
+                    <span className={`q5-rarity-dot r-${rSlug}`} aria-hidden="true" />
+                    <span>{rarityLabel(r, lang)}</span>
+                    <span className="q5-rarity-count">
+                      {rarityCounts[r].owned}/{rarityCounts[r].total}
+                    </span>
+                  </button>
+                  {idx < RARITIES.length - 1 && (
+                    <span className="q5-rarity-arrow" aria-hidden="true">›</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -423,6 +444,7 @@ export default function CodexScreen({
                       setVisibleLimit(PAGE_STEP);
                     }}
                   >
+                    <span className={`q5-rarity-dot r-${r.toLowerCase()}`} aria-hidden="true" />{" "}
                     {rarityPluralLabel(r, lang)} ({info.extraCopiesCount}× · +{info.totalSellCoins})
                   </button>
                 );

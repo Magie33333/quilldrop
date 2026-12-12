@@ -3,20 +3,24 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, BookOpen, Check, ChevronDown, Dumbbell, Eye, Flame, Gift, KeyRound, PackageOpen, RefreshCw, Shield, Sparkles, Store } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronDown, Dumbbell, Eye, Flame, Gift, KeyRound, PackageOpen, RefreshCw, Shield, Sparkles, Store, Trophy } from "lucide-react";
 import { DEFAULT_CURIOS, getCurioCategory, getCurioSource, getCurioText, getCurioTitle, type Curio } from "@/app/data/curios";
 import type { IlluminationMosaicItem } from "@/app/data/illuminations";
 import type { Language } from "@/app/data/translations";
+import { DEFAULT_TROPHIES, getTrophyProgress, type TrophyItem } from "@/app/data/trophies";
 import type { PackQuality } from "@/app/levels";
 import BundleArt from "../BundleArt";
 import IlluminationMosaic4x4 from "../IlluminationMosaic4x4";
 import { RewardBadge, RewardStrip } from "../RewardPills";
-import { czPlural, MAX_DAILY_FREE_PACKS, MAX_DAILY_GAMES, PACK_META, t, type GameKind, type V5State } from "../model";
+import { czPlural, MAX_DAILY_FREE_PACKS, MAX_DAILY_GAMES, PACK_META, t, type Card, type GameKind, type V5State } from "../model";
 
 const TIERS: PackQuality[] = ["standard", "refined", "masterwork"];
 
 export default function PathScreen({
   state,
+  cards = [],
+  trophiesCatalog = DEFAULT_TROPHIES,
+  unlockedTrophiesCount,
   curio,
   illuminations,
   totalCuriosCount = DEFAULT_CURIOS.length,
@@ -29,8 +33,12 @@ export default function PathScreen({
   curioQuizDoneToday = false,
   curioQuizWonToday = false,
   onGoToGallery,
+  onGoToTrophies,
 }: {
   state: V5State;
+  cards?: Card[];
+  trophiesCatalog?: TrophyItem[];
+  unlockedTrophiesCount?: number;
   curio: Curio;
   illuminations?: IlluminationMosaicItem[];
   totalCuriosCount?: number;
@@ -43,6 +51,7 @@ export default function PathScreen({
   curioQuizDoneToday?: boolean;
   curioQuizWonToday?: boolean;
   onGoToGallery: () => void;
+  onGoToTrophies?: () => void;
 }) {
   const lang: Language = state.lang;
   const [curioExpanded, setCurioExpanded] = useState(false);
@@ -79,6 +88,13 @@ export default function PathScreen({
   ];
   const goalsDoneCount = goals.filter((g) => g.done).length;
   const canClaimChest = goalsDoneCount === 3 && !state.dailyGoals.claimedDailyChest;
+
+  const unlockedSet = new Set(state.trophies || []);
+  const nextTrophies = trophiesCatalog
+    .filter((tr) => !tr.secret && !unlockedSet.has(tr.id))
+    .map((tr) => ({ tr, progress: getTrophyProgress(tr, state, cards) }))
+    .sort((a, b) => b.progress.percent - a.progress.percent)
+    .slice(0, 2);
 
   const activities: {
     kind: GameKind;
@@ -200,10 +216,6 @@ export default function PathScreen({
                   <span>{lang === "en" ? effectiveMeta.guaranteeEn : effectiveMeta.guaranteeCs}</span>
                   <span>·</span>
                   <RewardBadge kind="xp" amount={25} size="xs" lang={lang} />
-                  <span>·</span>
-                  <span style={{ color: "var(--ink-3)" }}>
-                    {t(lang, "duplikáty → směna / prodej", "duplicates → trade / sell")}
-                  </span>
                 </div>
               </div>
 
@@ -467,6 +479,59 @@ export default function PathScreen({
                 ? t(lang, "Otevřít Denní truhlu", "Claim Daily Chest")
                 : t(lang, "Denní truhla (splň 3/3)", "Daily Chest (3/3 needed)")}
           </motion.button>
+        </section>
+
+        {/* DALŠÍ ÚSPĚCHY NA DOSAH */}
+        <section className="q5-card-surface q5-next-trophies-card">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+              <img src="/v5/hud-trophy.jpg" alt="" className="q5-mini-medallion" />
+              <h3 className="q5-h2" style={{ fontSize: 15.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {t(lang, "Úspěchy na dosah", "Next Achievements")}
+              </h3>
+            </div>
+            <span className="q5-pill gold" style={{ padding: "3px 9px", fontSize: 11.5 }}>
+              {unlockedTrophiesCount ?? state.trophies.filter((id) => trophiesCatalog.some((tr) => tr.id === id)).length}/{trophiesCatalog.length}
+            </span>
+          </div>
+
+          {nextTrophies.length > 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {nextTrophies.map(({ tr, progress }) => (
+                <div key={tr.id} className="q5-mini-trophy-row">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                    <strong style={{ fontSize: 12.5, color: "var(--ink-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {tr.initial} {lang === "en" ? tr.title_en : tr.title}
+                    </strong>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: "var(--ink-3)", flexShrink: 0 }}>
+                      {progress.target > 1 ? `${progress.current}/${progress.target}` : `${progress.percent}%`}
+                    </span>
+                  </div>
+                  <div className="q5-trophy-progress-track" style={{ height: 5 }}>
+                    <div
+                      className="q5-trophy-progress-fill"
+                      style={{ width: `${Math.max(progress.percent > 0 ? 5 : 0, progress.percent)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-2)" }}>
+              {t(lang, "Všechny veřejné úspěchy máš odemčené!", "Every public achievement unlocked!")}
+            </p>
+          )}
+
+          {onGoToTrophies && (
+            <button
+              type="button"
+              className="q5-btn q5-btn-ghost q5-btn-sm"
+              style={{ width: "100%" }}
+              onClick={onGoToTrophies}
+            >
+              <Trophy size={14} /> {t(lang, "Otevřít všechny úspěchy", "View All Achievements")} <ArrowRight size={13} />
+            </button>
+          )}
         </section>
       </aside>
     </div>

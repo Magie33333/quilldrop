@@ -948,6 +948,126 @@ export const SCRIPTORIA_PLACES: ScriptoriumPlace[] = [
     icon: "⚜️",
     matchKeywords: ["toulouse"],
   },
+  {
+    id: "dolany",
+    name: "Kartouza Dolany",
+    name_en: "Dolany Charterhouse",
+    region: "Olomoucko (Vallis Josaphat)",
+    region_en: "Olomouc Region (Vallis Josaphat)",
+    country: "Česká republika",
+    country_en: "Czech Republic",
+    modernRepository: "Zemský archiv v Opavě – pobočka Olomouc",
+    modernRepository_en: "Opava Land Archive – Olomouc Branch",
+    description: "Kartuziánský klášter Údolí Josafat založený koncem 14. století u Olomouce, po husitských válkách přenesený do Olomouce.",
+    description_en: "Carthusian charterhouse (Vallis Josaphat) founded near Olomouc in the late 14th century, whose manuscripts moved to Olomouc.",
+    lat: 49.6500,
+    lng: 17.3240,
+    zoom: 12,
+    x: 56,
+    y: 44,
+    icon: "⛪",
+    matchKeywords: ["dolany", "dolan", "vallis josaphat"],
+  },
+  {
+    id: "trhove-sviny",
+    name: "Trhové Sviny",
+    name_en: "Trhové Sviny",
+    region: "Jižní Čechy (Novohradsko)",
+    region_en: "South Bohemia",
+    country: "Česká republika",
+    country_en: "Czech Republic",
+    modernRepository: "Zemský archiv v Opavě / Jihočeské sbírky",
+    modernRepository_en: "Opava Land Archive / South Bohemian Collections",
+    description: "Jihočeské městečko doložené v pozdně středověkých písařských kolofonech.",
+    description_en: "South Bohemian market town attested in late medieval scribal colophons.",
+    lat: 48.8422,
+    lng: 14.6392,
+    zoom: 12,
+    x: 47,
+    y: 52,
+    icon: "📜",
+    matchKeywords: ["trhove sviny", "trhové sviny", "schweinitz"],
+  },
+  {
+    id: "sankt-florian",
+    name: "Klášter Sankt Florian",
+    name_en: "St. Florian Abbey",
+    region: "Horní Rakousy u Lince",
+    region_en: "Upper Austria near Linz",
+    country: "Rakousko",
+    country_en: "Austria",
+    modernRepository: "Zemský archiv v Opavě / Stiftsbibliothek St. Florian",
+    modernRepository_en: "Opava Land Archive / St. Florian Abbey Library",
+    description: "Proslulá kanonie augustiniánů v Horních Rakousích s významným písařským skriptoriem a klášterní knihovnou.",
+    description_en: "Renowned Upper Austrian Augustinian canonry housing an illustrious medieval scriptorium and abbey library.",
+    lat: 48.2078,
+    lng: 14.3789,
+    zoom: 12,
+    x: 46,
+    y: 59,
+    icon: "⛪",
+    matchKeywords: ["sankt florian", "st. florian", "st florian"],
+  },
+  {
+    id: "tennenbach",
+    name: "Klášter Tennenbach",
+    name_en: "Tennenbach Abbey",
+    region: "Breisgau (Bádensko)",
+    region_en: "Breisgau (Baden)",
+    country: "Německo",
+    country_en: "Germany",
+    modernRepository: "Zemský archiv v Opavě – pobočka Olomouc",
+    modernRepository_en: "Opava Land Archive – Olomouc Branch",
+    description: "Cisterciácké opatství v jihozápadním Německu založené ve 12. století, jehož kodexy pronikaly i do střední Evropy.",
+    description_en: "Twelfth-century Cistercian abbey in southwestern Germany with codices circulating across Central Europe.",
+    lat: 48.1447,
+    lng: 7.8933,
+    zoom: 12,
+    x: 24,
+    y: 61,
+    icon: "⛪",
+    matchKeywords: ["tennenbach"],
+  },
+  {
+    id: "hof",
+    name: "Hof (Fojtsko)",
+    name_en: "Hof (Vogtland)",
+    region: "Horní Franky / Fojtsko",
+    region_en: "Upper Franconia / Vogtland",
+    country: "Německo",
+    country_en: "Germany",
+    modernRepository: "Zemský archiv v Opavě – pobočka Olomouc",
+    modernRepository_en: "Opava Land Archive – Olomouc Branch",
+    description: "Městské a církevní centrum na pomezí Frank, Saska a Čech se středověkou latinskou školou.",
+    description_en: "Town and ecclesiastical center on the Franconian-Bohemian frontier with an active late medieval school.",
+    lat: 50.3133,
+    lng: 11.9128,
+    zoom: 12,
+    x: 37,
+    y: 35,
+    icon: "🏛️",
+    matchKeywords: ["hof (vogtland)", "vogtland", "curia variscorum"],
+  },
+  {
+    id: "seeberg",
+    name: "Seeberg (Ostroh)",
+    name_en: "Seeberg",
+    region: "Chebsko / západní pomezí",
+    region_en: "Cheb Region / Western Frontier",
+    country: "Česká republika",
+    country_en: "Czech Republic",
+    modernRepository: "Zemský archiv v Opavě – pobočka Olomouc",
+    modernRepository_en: "Opava Land Archive – Olomouc Branch",
+    description: "Historické sídlo a farní okruh na česko-německém pomezí spjatý s rukopisy v olomouckých sbírkách.",
+    description_en: "Historic castle and parish settlement on the Bohemian-German frontier linked to manuscripts in Olomouc.",
+    lat: 50.1322,
+    lng: 12.2811,
+    zoom: 12,
+    x: 39,
+    y: 37,
+    icon: "🏰",
+    matchKeywords: ["seeberg"],
+  },
 ];
 
 export function getPlaceName(place: ScriptoriumPlace, lang: "cs" | "en" = "cs"): string {
@@ -989,6 +1109,10 @@ export function getScriptoriumForCard(card?: { place?: string; manuscript?: stri
 
   // 1. SPECIFICKÉ MÍSTO SEPSÁNÍ (pokud je známo z kolofonu a nejde o obecné zemské označení)
   if (!isGenericPlace) {
+    if (pNorm === "hof" || pNorm.startsWith("hof,") || pNorm.includes("hof (")) {
+      const hofPlace = SCRIPTORIA_PLACES.find((x) => x.id === "hof");
+      if (hofPlace) return hofPlace;
+    }
     for (const place of SCRIPTORIA_PLACES) {
       if (
         place.matchKeywords.some((kw) => {
@@ -1123,6 +1247,9 @@ export function getRepositoryPlaceForCard(card?: { place?: string; manuscript?: 
 export function getOriginPlaceForCard(card?: { place?: string; manuscript?: string } | null): ScriptoriumPlace | null {
   if (!card?.place || isGenericOriginString(card.place)) return null;
   const pNorm = normalizeKeyword(card.place);
+  if (pNorm === "hof" || pNorm.startsWith("hof,") || pNorm.includes("hof (")) {
+    return SCRIPTORIA_PLACES.find((x) => x.id === "hof") || null;
+  }
   for (const place of SCRIPTORIA_PLACES) {
     if (
       place.matchKeywords.some((kw) => {

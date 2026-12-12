@@ -7,10 +7,8 @@ import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Award,
-  Coins,
   Compass,
   ExternalLink,
-  Flame,
   HelpCircle,
   Languages,
   LibraryBig,
@@ -18,8 +16,8 @@ import {
   LogOut,
   MapPinned,
   PackageOpen,
-  ScrollText,
   Shield,
+  Trophy,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -92,6 +90,7 @@ import {
   buildQuestSession,
   createEmptyPlayerState,
   createGuestState,
+  DEFAULT_V5_STATS,
   evaluateNewTrophies,
   getCardSellValue,
   getExtraDuplicatesSummary,
@@ -114,22 +113,45 @@ import {
   type Tab,
   type TradeItem,
   type V5State,
+  type V5Stats,
 } from "./model";
 import AtlasScreen from "./screens/AtlasScreen";
 import BundlesScreen from "./screens/BundlesScreen";
 import CodexScreen from "./screens/CodexScreen";
 import GuildScreen, { type GuildSubTab } from "./screens/GuildScreen";
 import PathScreen from "./screens/PathScreen";
+import TrophiesScreen from "./screens/TrophiesScreen";
 
 const CONFETTI_COLORS = ["#F0B429", "#C93B2B", "#2D8A56", "#2557A7", "#7A3B99"];
 
-const NAV_ITEMS: { id: Tab; cs: string; en: string; icon: typeof Compass }[] = [
+const DESKTOP_NAV_ITEMS: { id: Tab; cs: string; en: string; icon: typeof Compass }[] = [
+  { id: "home", cs: "Hrát", en: "Play", icon: Compass },
+  { id: "packs", cs: "Balíčky", en: "Bundles", icon: PackageOpen },
+  { id: "album", cs: "Sbírka", en: "Collection", icon: LibraryBig },
+  { id: "trophies", cs: "Úspěchy", en: "Achievements", icon: Trophy },
+  { id: "map", cs: "Mapa", en: "Map", icon: MapPinned },
+  { id: "profile", cs: "Profil", en: "Profile", icon: Award },
+];
+
+const MOBILE_NAV_ITEMS: { id: Tab; cs: string; en: string; icon: typeof Compass }[] = [
   { id: "home", cs: "Hrát", en: "Play", icon: Compass },
   { id: "packs", cs: "Balíčky", en: "Bundles", icon: PackageOpen },
   { id: "album", cs: "Sbírka", en: "Collection", icon: LibraryBig },
   { id: "map", cs: "Mapa", en: "Map", icon: MapPinned },
   { id: "profile", cs: "Profil", en: "Profile", icon: Award },
 ];
+
+function mergeStatsWithTime(prevStats: Partial<V5Stats> | undefined): V5Stats {
+  const now = new Date();
+  const h = now.getHours();
+  const d = now.getDay();
+  return {
+    ...DEFAULT_V5_STATS,
+    ...(prevStats || {}),
+    morningScribe: Boolean(prevStats?.morningScribe) || (h >= 5 && h < 8),
+    sundayScribe: Boolean(prevStats?.sundayScribe) || d === 0,
+  };
+}
 
 export default function QuilldropApp() {
   const initialStaticCards = useMemo(() => mapGeneratedCards(), []);
@@ -489,6 +511,40 @@ export default function QuilldropApp() {
     return () => clearTimeout(timer);
   }, [hudDelta]);
 
+  const validTrophyIdSet = useMemo(() => new Set(trophiesCatalog.map((tr) => tr.id)), [trophiesCatalog]);
+  const unlockedTrophiesCount = useMemo(
+    () => (state.trophies || []).filter((id) => validTrophyIdSet.has(id)).length,
+    [state.trophies, validTrophyIdSet]
+  );
+
+  // Jednorázová tichá synchronizace starších trofejí (v3 -> v4) s aktuálním katalogem po načtení karet
+  const reconciledTrophiesRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || allCards.length === 0 || reconciledTrophiesRef.current) return;
+    reconciledTrophiesRef.current = true;
+    setState((prev) => {
+      const pruned = (prev.trophies || []).filter((id) => validTrophyIdSet.has(id));
+      const { unlocked, nextTrophies, nextTimestamps, bonusXp, bonusCoins } = evaluateNewTrophies(
+        { ...prev, trophies: pruned },
+        allCards,
+        undefined,
+        trophiesCatalog
+      );
+      if (pruned.length === (prev.trophies || []).length && unlocked.length === 0) {
+        return prev;
+      }
+      const next: V5State = {
+        ...prev,
+        xp: prev.xp + bonusXp,
+        coins: prev.coins + bonusCoins,
+        trophies: nextTrophies,
+        trophyTimestamps: nextTimestamps,
+      };
+      void flushCloudSync(next);
+      return next;
+    });
+  }, [hydrated, allCards, trophiesCatalog, validTrophyIdSet, flushCloudSync]);
+
   const lang = state.lang;
   const totalPacksAvailable = state.dailyPacksLeft + state.bonusPacks.length;
   const pendingSocialCount = pendingTrades.length + pendingGifts.length;
@@ -501,6 +557,12 @@ export default function QuilldropApp() {
   const switchTab = (next: Tab) => {
     playSoftClick();
     setTab(next);
+    if (next === "map" && !state.stats?.visitedMap) {
+      setState((prev) => ({
+        ...prev,
+        stats: { ...DEFAULT_V5_STATS, ...(prev.stats || {}), visitedMap: true },
+      }));
+    }
     if (next === "profile" && currentUser?.id) {
       void Promise.all([fetchLeaderboardProfiles(), fetchIncomingSocial(currentUser.id)]).then(
         ([profiles, social]) => {
@@ -540,7 +602,7 @@ export default function QuilldropApp() {
 
     setState((prev) => {
       const next = producer(prev);
-      const { unlocked, nextTrophies, nextTimestamps, bonusXp } = evaluateNewTrophies(
+      const { unlocked, nextTrophies, nextTimestamps, bonusXp, bonusCoins } = evaluateNewTrophies(
         next,
         allCards,
         extraContext,
@@ -548,6 +610,7 @@ export default function QuilldropApp() {
       );
       const prevLevel = getLevelProgress(prev.xp).level;
       const finalXp = next.xp + bonusXp;
+      const finalCoins = next.coins + bonusCoins;
       const finalLevel = getLevelProgress(finalXp).level;
       const levelUps = Math.max(0, finalLevel - prevLevel);
       const finalBonusPacks = [...next.bonusPacks];
@@ -558,14 +621,14 @@ export default function QuilldropApp() {
       }
 
       pendingDeltaXp = Math.max(0, finalXp - prev.xp);
-      pendingDeltaCoins = Math.max(0, next.coins - prev.coins);
+      pendingDeltaCoins = Math.max(0, finalCoins - prev.coins);
       const addedPacks = finalBonusPacks.length - prev.bonusPacks.length;
       pendingDeltaPacks = !rewardMeta?.isPurchase && addedPacks > 0 ? addedPacks : 0;
 
       if (unlocked.length > 0) {
         const firstT = unlocked[0];
         pendingFanfareRarity = "Legendary";
-        pendingBannerTitle = `🏆 ${t(next.lang, "Nová trofej", "Trophy Unlocked")}: ${next.lang === "en" ? firstT.title_en : firstT.title}`;
+        pendingBannerTitle = `🏆 ${t(next.lang, "Nový úspěch", "Achievement Unlocked")}: ${next.lang === "en" ? firstT.title_en : firstT.title}`;
         pendingBannerSubtitle = rewardMeta?.title || "";
         pendingBannerTone = "emerald";
         pendingPackQuality = levelUps > 0 ? "masterwork" : rewardMeta?.pack;
@@ -589,6 +652,7 @@ export default function QuilldropApp() {
       computedSnapshot = {
         ...next,
         xp: finalXp,
+        coins: finalCoins,
         trophies: nextTrophies,
         trophyTimestamps: nextTimestamps,
         bonusPacks: finalBonusPacks,
@@ -675,6 +739,7 @@ export default function QuilldropApp() {
           if (idx >= 0) nextBonus.splice(idx, 1);
           else if (nextDaily > 0) nextDaily -= 1;
         }
+        const baseStats = mergeStatsWithTime(prev.stats);
         return {
           ...prev,
           packsOpened: prev.packsOpened + 1,
@@ -683,6 +748,13 @@ export default function QuilldropApp() {
           bonusPacks: nextBonus,
           collection: nextCollection,
           dailyGoals: { ...prev.dailyGoals, openedPack: true },
+          stats: {
+            ...baseStats,
+            standardOpened: baseStats.standardOpened + (quality === "standard" ? 1 : 0),
+            refinedOpened: baseStats.refinedOpened + (quality === "refined" ? 1 : 0),
+            masterworkOpened: baseStats.masterworkOpened + (quality === "masterwork" ? 1 : 0),
+            allDupPacks: baseStats.allDupPacks + (newCardsCount === 0 && slots.length >= 3 ? 1 : 0),
+          },
         };
       },
       { packQuality: quality },
@@ -719,12 +791,17 @@ export default function QuilldropApp() {
         const cur = prev.collection[key] || 0;
         const safeQty = Math.min(qty, Math.max(0, cur - 1));
         if (safeQty <= 0) return prev;
+        const baseStats = mergeStatsWithTime(prev.stats);
         return {
           ...prev,
           coins: prev.coins + safeQty * unitPrice,
           collection: {
             ...prev.collection,
             [key]: cur - safeQty,
+          },
+          stats: {
+            ...baseStats,
+            duplicatesSold: baseStats.duplicatesSold + safeQty,
           },
         };
       },
@@ -768,6 +845,7 @@ export default function QuilldropApp() {
         const nextCollection = { ...prev.collection };
         const seen = new Set<string>();
         let earned = 0;
+        let soldQty = 0;
 
         for (const c of pool) {
           const dedupeKey = String(c.id);
@@ -780,14 +858,20 @@ export default function QuilldropApp() {
           if (extra > 0) {
             nextCollection[key] = 1;
             earned += extra * getCardSellValue(c.rarity);
+            soldQty += extra;
           }
         }
 
         if (earned <= 0) return prev;
+        const baseStats = mergeStatsWithTime(prev.stats);
         return {
           ...prev,
           coins: prev.coins + earned,
           collection: nextCollection,
+          stats: {
+            ...baseStats,
+            duplicatesSold: baseStats.duplicatesSold + soldQty,
+          },
         };
       },
       undefined,
@@ -830,15 +914,23 @@ export default function QuilldropApp() {
     playCoinClink();
     const meta = PACK_META[tier];
     commitStateWithTrophies(
-      (prev) => ({
-        ...prev,
-        coins: prev.coins - price,
-        bonusPacks: [...prev.bonusPacks, tier],
-        marketPurchases: {
-          ...prev.marketPurchases,
-          [tier]: (prev.marketPurchases[tier] || 0) + 1,
-        },
-      }),
+      (prev) => {
+        const nextCoins = prev.coins - price;
+        const baseStats = mergeStatsWithTime(prev.stats);
+        return {
+          ...prev,
+          coins: nextCoins,
+          bonusPacks: [...prev.bonusPacks, tier],
+          marketPurchases: {
+            ...prev.marketPurchases,
+            [tier]: (prev.marketPurchases[tier] || 0) + 1,
+          },
+          stats: {
+            ...baseStats,
+            wentBrokeAtStationer: baseStats.wentBrokeAtStationer || nextCoins < 10,
+          },
+        };
+      },
       undefined,
       t(
         lang,
@@ -867,7 +959,16 @@ export default function QuilldropApp() {
 
     commitStateWithTrophies(
       (prev) => {
-        const spent = { ...prev, coins: prev.coins - item.price };
+        const nextCoins = prev.coins - item.price;
+        const baseStats = mergeStatsWithTime(prev.stats);
+        const spent: V5State = {
+          ...prev,
+          coins: nextCoins,
+          stats: {
+            ...baseStats,
+            wentBrokeAtStationer: baseStats.wentBrokeAtStationer || nextCoins < 10,
+          },
+        };
         if (id === "streak-shield") {
           return { ...spent, streakShields: (prev.streakShields || 0) + 1 };
         }
@@ -919,14 +1020,17 @@ export default function QuilldropApp() {
     coins: number;
     accuracy: number;
     loupeUsed10x: boolean;
+    usedHint: boolean;
     isPractice: boolean;
   }) => {
+    const activeKind = questSession?.kind;
     commitStateWithTrophies(
       (prev) => {
         const nextCompleted = Array.from(new Set([...prev.completedQuestionsToday, ...res.questionIds]));
         const nextHistory = res.isPractice
           ? prev.dailyGamesHistory
           : [...prev.dailyGamesHistory, (res.won ? "success" : "fail") as "success" | "fail"];
+        const baseStats = mergeStatsWithTime(prev.stats);
         return {
           ...prev,
           xp: prev.xp + res.xp,
@@ -938,10 +1042,19 @@ export default function QuilldropApp() {
           bonusPacks: !res.isPractice && res.won ? [...prev.bonusPacks, res.rewardPack] : prev.bonusPacks,
           loupeMaxUsed: prev.loupeMaxUsed || res.loupeUsed10x,
           dailyGoals: { ...prev.dailyGoals, playedQuest: true },
+          stats: {
+            ...baseStats,
+            moodWins: baseStats.moodWins + (res.won && activeKind === "mood" ? 1 : 0),
+            cipherWins: baseStats.cipherWins + (res.won && activeKind === "cipher" ? 1 : 0),
+            paleoWins: baseStats.paleoWins + (res.won && activeKind === "paleo" ? 1 : 0),
+            practiceWins: baseStats.practiceWins + (res.won && res.isPractice ? 1 : 0),
+            noHintStreak: res.won && !res.usedHint ? baseStats.noHintStreak + 1 : res.won ? 0 : 0,
+            hintWrongCount: baseStats.hintWrongCount + (!res.won && res.usedHint ? 1 : 0),
+          },
         };
       },
       {
-        gameMode: questSession?.kind,
+        gameMode: activeKind,
         accuracy: res.accuracy,
         loupeMaxUsed: res.loupeUsed10x,
       },
@@ -976,12 +1089,19 @@ export default function QuilldropApp() {
       // ignore
     }
     commitStateWithTrophies(
-      (prev) => ({
-        ...prev,
-        coins: prev.coins + 50,
-        xp: prev.xp + 40,
-        dailyGoals: { ...prev.dailyGoals, claimedDailyChest: true },
-      }),
+      (prev) => {
+        const baseStats = mergeStatsWithTime(prev.stats);
+        return {
+          ...prev,
+          coins: prev.coins + 50,
+          xp: prev.xp + 40,
+          dailyGoals: { ...prev.dailyGoals, claimedDailyChest: true },
+          stats: {
+            ...baseStats,
+            dailyChestsClaimed: baseStats.dailyChestsClaimed + 1,
+          },
+        };
+      },
       undefined,
       undefined,
       true,
@@ -1082,6 +1202,7 @@ export default function QuilldropApp() {
       (prev) => {
         const mergedUnlocked = new Set([...prev.curiosUnlocked, ...setIds]);
         const nextRecent = Array.from(new Set([...setIds, ...prev.recentCurioQuizIds])).slice(0, 12);
+        const baseStats = mergeStatsWithTime(prev.stats);
         return {
           ...prev,
           dailyCurioQuizDate: todayStr,
@@ -1092,6 +1213,10 @@ export default function QuilldropApp() {
           coins: res.won ? prev.coins + 45 : prev.coins,
           xp: res.won ? prev.xp + 30 : res.aborted ? prev.xp : prev.xp + 10,
           bonusPacks: res.won ? [...prev.bonusPacks, "standard"] : prev.bonusPacks,
+          stats: {
+            ...baseStats,
+            curioQuizzesWon: baseStats.curioQuizzesWon + (res.won ? 1 : 0),
+          },
         };
       },
       undefined,
@@ -1224,6 +1349,7 @@ export default function QuilldropApp() {
         const key = nextCollection[card.id] !== undefined ? card.id : card.uuid || card.id;
         nextCollection[key] = Math.max(0, (nextCollection[key] || 1) - 1);
         if (nextCollection[key] === 0) delete nextCollection[key];
+        const baseStats = mergeStatsWithTime(prev.stats);
         return {
           ...prev,
           collection: nextCollection,
@@ -1231,9 +1357,10 @@ export default function QuilldropApp() {
           dailyTradedPartners: canEarnSocialXp
             ? [...prev.dailyTradedPartners, partnerKey]
             : prev.dailyTradedPartners,
-          trophies: prev.trophies.includes("philanthropist")
-            ? prev.trophies
-            : [...prev.trophies, "philanthropist"],
+          stats: {
+            ...baseStats,
+            giftsAndTradesTotal: baseStats.giftsAndTradesTotal + 1,
+          },
         };
       },
       undefined,
@@ -1260,17 +1387,24 @@ export default function QuilldropApp() {
 
     setPendingGifts((prev) => prev.filter((g) => g.id !== gift.id));
     commitStateWithTrophies(
-      (prev) => ({
-        ...prev,
-        collection: {
-          ...prev.collection,
-          [targetKey]: (prev.collection[targetKey] || 0) + 1,
-        },
-        xp: prev.xp + (canEarnSocialXp ? 50 : 0),
-        dailyTradedPartners: canEarnSocialXp
-          ? [...prev.dailyTradedPartners, partnerKey]
-          : prev.dailyTradedPartners,
-      }),
+      (prev) => {
+        const baseStats = mergeStatsWithTime(prev.stats);
+        return {
+          ...prev,
+          collection: {
+            ...prev.collection,
+            [targetKey]: (prev.collection[targetKey] || 0) + 1,
+          },
+          xp: prev.xp + (canEarnSocialXp ? 50 : 0),
+          dailyTradedPartners: canEarnSocialXp
+            ? [...prev.dailyTradedPartners, partnerKey]
+            : prev.dailyTradedPartners,
+          stats: {
+            ...baseStats,
+            giftsAndTradesTotal: baseStats.giftsAndTradesTotal + 1,
+          },
+        };
+      },
       undefined,
       t(
         lang,
@@ -1369,6 +1503,7 @@ export default function QuilldropApp() {
           nextCollection[k] = (nextCollection[k] || 0) + (off.count || 1);
         }
 
+        const baseStats = mergeStatsWithTime(prev.stats);
         return {
           ...prev,
           collection: nextCollection,
@@ -1376,9 +1511,10 @@ export default function QuilldropApp() {
           dailyTradedPartners: canEarnSocialXp
             ? [...prev.dailyTradedPartners, partnerKey]
             : prev.dailyTradedPartners,
-          trophies: prev.trophies.includes("philanthropist")
-            ? prev.trophies
-            : [...prev.trophies, "philanthropist"],
+          stats: {
+            ...baseStats,
+            giftsAndTradesTotal: baseStats.giftsAndTradesTotal + 1,
+          },
         };
       },
       undefined,
@@ -1479,7 +1615,7 @@ export default function QuilldropApp() {
           </div>
 
           <nav className="q5-side-nav" aria-label={t(lang, "Hlavní navigace", "Main Navigation")}>
-            {NAV_ITEMS.map((item) => {
+            {DESKTOP_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = tab === item.id;
               return (
@@ -1495,6 +1631,11 @@ export default function QuilldropApp() {
                   </span>
                   {item.id === "packs" && totalPacksAvailable > 0 && (
                     <span className="q5-nav-badge">{totalPacksAvailable}</span>
+                  )}
+                  {item.id === "trophies" && (
+                    <span className="q5-nav-badge gold">
+                      {unlockedTrophiesCount}/{trophiesCatalog.length}
+                    </span>
                   )}
                   {item.id === "profile" && pendingSocialCount > 0 && (
                     <span className="q5-nav-badge">{pendingSocialCount}</span>
@@ -1565,19 +1706,37 @@ export default function QuilldropApp() {
             </div>
 
             <div className="q5-hud-pills">
-              <span className="q5-pill streak" title={t(lang, "Denní série", "Daily Streak")}>
-                <Flame size={14} fill="currentColor" /> {state.streak}
-                {state.streakShields > 0 && (
-                  <Shield size={12} color="#2557A7" style={{ marginLeft: 2 }} />
-                )}
-              </span>
-              <div className="q5-hud-pill-wrap">
-                <span
-                  className={`q5-pill gold ${hudDelta?.coins ? "is-reward-pop" : ""}`}
-                  title={t(lang, "Cechovní zlaťáky", "Guild Coins")}
-                >
-                  <Coins size={14} /> {state.coins}
+              <button
+                type="button"
+                className="q5-hud-chip tone-streak"
+                title={t(lang, "Denní série a 4×4 iluminace", "Daily Streak & 4×4 Illumination")}
+                onClick={() => switchTab("home")}
+              >
+                <img src="/v5/hud-flame.jpg" alt="" className="q5-hud-medallion" />
+                <span className="q5-hud-val-col">
+                  <span className="q5-hud-lbl">{t(lang, "Série", "Streak")}</span>
+                  <span className="q5-hud-num">
+                    {state.streak}
+                    {state.streakShields > 0 && (
+                      <Shield size={11} color="#2557A7" style={{ marginLeft: 3, verticalAlign: "middle" }} />
+                    )}
+                  </span>
                 </span>
+              </button>
+
+              <div className="q5-hud-pill-wrap">
+                <button
+                  type="button"
+                  className={`q5-hud-chip tone-gold ${hudDelta?.coins ? "is-reward-pop" : ""}`}
+                  title={t(lang, "Cechovní zlaťáky", "Guild Coins")}
+                  onClick={() => switchTab("packs")}
+                >
+                  <img src="/v5/hud-coin.jpg" alt="" className="q5-hud-medallion" />
+                  <span className="q5-hud-val-col">
+                    <span className="q5-hud-lbl">{t(lang, "Zlaťáky", "Coins")}</span>
+                    <span className="q5-hud-num">{state.coins}</span>
+                  </span>
+                </button>
                 {hudDelta?.coins ? (
                   <span key={`c-${hudDelta.id}`} className="q5-hud-float is-coins">
                     {formatCoinsLabel(hudDelta.coins, lang, true)}
@@ -1586,13 +1745,27 @@ export default function QuilldropApp() {
               </div>
 
               <div className="q5-hud-pill-wrap">
-                <span
-                  className={`q5-pill lapis ${hudDelta?.xp ? "is-reward-pop" : ""}`}
-                  title={t(lang, "Úroveň písaře", "Scribe Level")}
+                <button
+                  type="button"
+                  className={`q5-hud-chip tone-lapis ${hudDelta?.xp ? "is-reward-pop" : ""}`}
+                  title={t(lang, "Úroveň a zkušenosti písaře", "Scribe Level & XP")}
+                  onClick={() => {
+                    setGuildSubTab("overview");
+                    switchTab("profile");
+                  }}
                 >
-                  Lv.{levelInfo.level}
-                  <span className="q5-hud-xp-text"> · {state.xp} XP</span>
-                </span>
+                  <img src="/v5/hud-quill.jpg" alt="" className="q5-hud-medallion" />
+                  <span className="q5-hud-val-col">
+                    <span className="q5-hud-lbl">{t(lang, "Úroveň", "Level")}</span>
+                    <span className="q5-hud-num">
+                      Lv.{levelInfo.level}
+                      <span className="q5-hud-xp-text"> · {state.xp} XP</span>
+                    </span>
+                    <span className="q5-hud-xp-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.max(8, levelInfo.percent)}%` }} />
+                    </span>
+                  </span>
+                </button>
                 {hudDelta?.xp ? (
                   <span key={`x-${hudDelta.id}`} className="q5-hud-float is-xp">
                     +{hudDelta.xp} XP
@@ -1600,14 +1773,31 @@ export default function QuilldropApp() {
                 ) : null}
               </div>
 
+              <button
+                type="button"
+                className={`q5-hud-chip tone-emerald ${tab === "trophies" ? "is-active" : ""}`}
+                title={t(lang, "Otevřít síň úspěchů", "Open Achievements Hall")}
+                onClick={() => switchTab("trophies")}
+              >
+                <img src="/v5/hud-trophy.jpg" alt="" className="q5-hud-medallion" />
+                <span className="q5-hud-val-col">
+                  <span className="q5-hud-lbl">{t(lang, "Úspěchy", "Trophies")}</span>
+                  <span className="q5-hud-num">{unlockedTrophiesCount}/{trophiesCatalog.length}</span>
+                </span>
+              </button>
+
               <div className="q5-hud-pill-wrap">
                 <button
                   type="button"
-                  className={`q5-pill ${hudDelta?.packs ? "is-reward-pop" : ""}`}
-                  style={{ cursor: "pointer" }}
+                  className={`q5-hud-chip tone-wax ${totalPacksAvailable > 0 ? "has-stock" : ""} ${hudDelta?.packs ? "is-reward-pop" : ""}`}
+                  title={t(lang, "Balíčky k rozpečetění", "Bundles ready to unseal")}
                   onClick={() => switchTab("packs")}
                 >
-                  <ScrollText size={14} color="#C93B2B" /> {totalPacksAvailable}×
+                  <img src="/v5/hud-bundle.jpg" alt="" className="q5-hud-medallion" />
+                  <span className="q5-hud-val-col">
+                    <span className="q5-hud-lbl">{t(lang, "Balíčky", "Bundles")}</span>
+                    <span className="q5-hud-num">{totalPacksAvailable}×</span>
+                  </span>
                 </button>
                 {hudDelta?.packs ? (
                   <span key={`p-${hudDelta.id}`} className="q5-hud-float is-pack">
@@ -1619,7 +1809,7 @@ export default function QuilldropApp() {
 
             <button
               type="button"
-              className="q5-btn q5-btn-ghost q5-btn-sm"
+              className="q5-btn q5-btn-ghost q5-btn-sm q5-topbar-help-btn"
               onClick={() => setShowHowTo(true)}
               aria-label={t(lang, "Návod", "Guide")}
             >
@@ -1637,6 +1827,9 @@ export default function QuilldropApp() {
               {tab === "home" && (
                 <PathScreen
                   state={state}
+                  cards={allCards}
+                  trophiesCatalog={trophiesCatalog}
+                  unlockedTrophiesCount={unlockedTrophiesCount}
                   curio={currentCurio}
                   illuminations={illuminations}
                   totalCuriosCount={curiosCatalog.length}
@@ -1652,6 +1845,7 @@ export default function QuilldropApp() {
                     setGuildSubTab("gallery");
                     switchTab("profile");
                   }}
+                  onGoToTrophies={() => switchTab("trophies")}
                 />
               )}
 
@@ -1677,6 +1871,15 @@ export default function QuilldropApp() {
                     setGuildSubTab("league");
                     switchTab("profile");
                   }}
+                />
+              )}
+
+              {tab === "trophies" && (
+                <TrophiesScreen
+                  state={state}
+                  cards={allCards}
+                  trophiesCatalog={trophiesCatalog}
+                  trophyCategories={trophyCategories}
                 />
               )}
 
@@ -1747,7 +1950,7 @@ export default function QuilldropApp() {
 
       {/* SPODNÍ NAVIGACE PRO TELEFONY */}
       <nav className="q5-bottom-nav" aria-label={t(lang, "Mobilní navigace", "Mobile Navigation")}>
-        {NAV_ITEMS.map((item) => {
+        {MOBILE_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = tab === item.id;
           return (
@@ -1881,12 +2084,12 @@ export default function QuilldropApp() {
           }}
           onSetMotto={(id) => {
             playSoftClick();
-            setState((p) => {
-              const next = { ...p, mottoCardId: id };
-              void flushCloudSync(next);
-              return next;
-            });
-            setToast(id ? t(lang, "Motto uloženo na profilovou kartu!", "Scribe motto saved!") : t(lang, "Motto odebráno.", "Motto cleared."));
+            commitStateWithTrophies(
+              (p) => ({ ...p, mottoCardId: id }),
+              undefined,
+              id ? t(lang, "Motto uloženo na profilovou kartu!", "Scribe motto saved!") : t(lang, "Motto odebráno.", "Motto cleared."),
+              true
+            );
           }}
           onShowOnAtlas={handleShowOnAtlas}
           onLoupeMaxUsed={() => {

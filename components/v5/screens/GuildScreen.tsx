@@ -40,10 +40,10 @@ import type { Language } from "@/app/data/translations";
 import {
   DEFAULT_TROPHIES,
   DEFAULT_TROPHY_CATEGORIES,
-  TROPHY_DIFFICULTY_META,
   type TrophyCategoryItem,
   type TrophyItem,
 } from "@/app/data/trophies";
+import TrophiesScreen from "./TrophiesScreen";
 import { getLevelProgress, getTitleForLevel } from "@/app/levels";
 import {
   resolveAvatarSrc,
@@ -123,7 +123,6 @@ export default function GuildScreen({
 }) {
   const lang: Language = state.lang;
   const [subTab, setSubTab] = useState<GuildSubTab>(initialSubTab);
-  const [trophyCategory, setTrophyCategory] = useState<string>("all");
   const [editingIdentity, setEditingIdentity] = useState(false);
   const [nameDraft, setNameDraft] = useState(currentProfile?.display_name || state.scribeName);
   const [usernameDraft, setUsernameDraft] = useState(currentProfile?.username || "");
@@ -153,10 +152,6 @@ export default function GuildScreen({
     }
     return base;
   }, [illuminations, state.gallery, lang]);
-
-  const filteredTrophies = trophiesCatalog.filter(
-    (tr) => trophyCategory === "all" || tr.category === trophyCategory
-  );
 
   const rankedRows = useMemo(() => {
     const baseList = leaderboard.map((p) => {
@@ -576,55 +571,15 @@ export default function GuildScreen({
         </div>
       )}
 
-      {/* 2. TROFEJE */}
+      {/* 2. TROFEJE (SDÍLENÁ KOMPONENTA) */}
       {subTab === "trophies" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div className="q5-chip-scroller">
-            <button
-              type="button"
-              className={`q5-chip ${trophyCategory === "all" ? "active" : ""}`}
-              onClick={() => setTrophyCategory("all")}
-            >
-              {t(lang, "Všechny", "All")} ({trophiesCatalog.length})
-            </button>
-            {trophyCategories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`q5-chip ${trophyCategory === cat.id ? "active" : ""}`}
-                onClick={() => setTrophyCategory(cat.id)}
-              >
-                <span>{cat.icon}</span>
-                <span>{lang === "en" ? cat.label_en : cat.label_cs}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="q5-trophies-grid">
-            {filteredTrophies.map((tr) => {
-              const unlocked = state.trophies.includes(tr.id);
-              const meta = TROPHY_DIFFICULTY_META[tr.difficulty];
-              return (
-                <div key={tr.id} className={`q5-card-surface q5-trophy-card ${unlocked ? "is-unlocked" : "is-locked"}`}>
-                  <div className="q5-trophy-initial" style={{ background: unlocked ? meta.color : "rgba(43, 29, 18, 0.14)", color: unlocked ? "#FFFFFF" : "var(--ink-3)" }}>
-                    {tr.initial}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
-                      <h3 className="q5-h2" style={{ fontSize: 15.5 }}>{lang === "en" ? tr.title_en : tr.title}</h3>
-                      <span className={`q5-pill ${unlocked ? "emerald" : ""}`} style={{ fontSize: 11 }}>
-                        +{tr.xp} XP
-                      </span>
-                    </div>
-                    <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-2)", lineHeight: 1.42 }}>
-                      {lang === "en" ? tr.text_en : tr.text}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <TrophiesScreen
+          state={state}
+          cards={cards}
+          trophiesCatalog={trophiesCatalog}
+          trophyCategories={trophyCategories}
+          embedded
+        />
       )}
 
       {/* 3. GALERIE 12 ILUMINACÍ */}

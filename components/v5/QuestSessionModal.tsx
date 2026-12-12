@@ -79,6 +79,7 @@ export default function QuestSessionModal({
     coins: number;
     accuracy: number;
     loupeUsed10x: boolean;
+    usedHint: boolean;
     isPractice: boolean;
   }) => void;
   onOpenRewardPack?: (quality: PackQuality) => void;
@@ -236,6 +237,7 @@ export default function QuestSessionModal({
       coins: earnedCoins,
       accuracy,
       loupeUsed10x,
+      usedHint: showHint || letterHintLevel > 0,
       isPractice,
     });
     setShowCompletion(true);

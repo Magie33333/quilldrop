@@ -13,9 +13,53 @@ import {
 import { DEFAULT_TROPHIES, evaluateTrophy, type TrophyItem } from "@/app/data/trophies";
 import type { PackQuality } from "@/app/levels";
 
-export type Tab = "home" | "packs" | "album" | "map" | "profile";
+export type Tab = "home" | "packs" | "album" | "trophies" | "map" | "profile";
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Unique";
 export type GameKind = "mood" | "cipher" | "paleo";
+
+export type V5Stats = {
+  moodWins: number;
+  cipherWins: number;
+  paleoWins: number;
+  noHintStreak: number;
+  hintWrongCount: number;
+  practiceWins: number;
+  dailyChestsClaimed: number;
+  curioQuizzesWon: number;
+  duplicatesSold: number;
+  giftsAndTradesTotal: number;
+  standardOpened: number;
+  refinedOpened: number;
+  masterworkOpened: number;
+  shieldsTriggered: number;
+  allDupPacks: number;
+  wentBrokeAtStationer: boolean;
+  visitedMap: boolean;
+  morningScribe: boolean;
+  sundayScribe: boolean;
+};
+
+export const DEFAULT_V5_STATS: V5Stats = {
+  moodWins: 0,
+  cipherWins: 0,
+  paleoWins: 0,
+  noHintStreak: 0,
+  hintWrongCount: 0,
+  practiceWins: 0,
+  dailyChestsClaimed: 0,
+  curioQuizzesWon: 0,
+  duplicatesSold: 0,
+  giftsAndTradesTotal: 0,
+  standardOpened: 0,
+  refinedOpened: 0,
+  masterworkOpened: 0,
+  shieldsTriggered: 0,
+  allDupPacks: 0,
+  wentBrokeAtStationer: false,
+  visitedMap: false,
+  morningScribe: false,
+  sundayScribe: false,
+};
 
 export type Card = {
   id: number | string;
@@ -94,6 +138,7 @@ export type V5State = {
   dailyCurioQuizWon: boolean;
   dailyCurioQuizSetIds: string[];
   recentCurioQuizIds: string[];
+  stats: V5Stats;
 };
 
 export type LiveProfile = {
@@ -312,8 +357,8 @@ export const PACK_META: Record<
     latinName: "Quaternio",
     descCs: "Univerzitní složky v modrém sukně s koženými řemínky.",
     descEn: "University quires bound in indigo cloth and leather straps.",
-    guaranteeCs: "Jistota: min. 1× Vzácná+",
-    guaranteeEn: "Guaranteed: at least 1× Rare+",
+    guaranteeCs: "Obsahuje alespoň 1 vzácnou kartu",
+    guaranteeEn: "Contains at least 1 Rare card",
     weights: { Common: 18, Uncommon: 30, Rare: 30, Epic: 14, Legendary: 6, Unique: 2 },
     accent: "#2557A7",
   },
@@ -323,8 +368,8 @@ export const PACK_META: Record<
     latinName: "Codex illuminatus",
     descCs: "Kožená vazba s mosazným kováním a sponami.",
     descEn: "Tooled leather binding with brass corner mounts and clasps.",
-    guaranteeCs: "Jistota: min. 1× Epická+",
-    guaranteeEn: "Guaranteed: at least 1× Epic+",
+    guaranteeCs: "Obsahuje alespoň 1 epickou kartu",
+    guaranteeEn: "Contains at least 1 Epic card",
     weights: { Common: 6, Uncommon: 16, Rare: 28, Epic: 28, Legendary: 15, Unique: 7 },
     accent: "#D9941A",
   },
@@ -492,6 +537,7 @@ export function createEmptyPlayerState(todayStr?: string): V5State {
     dailyCurioQuizWon: false,
     dailyCurioQuizSetIds: [],
     recentCurioQuizIds: [],
+    stats: { ...DEFAULT_V5_STATS },
   };
 }
 
@@ -552,6 +598,7 @@ export function createGuestState(cards: Card[], todayStr?: string): V5State {
     dailyCurioQuizWon: false,
     dailyCurioQuizSetIds: [],
     recentCurioQuizIds: [],
+    stats: { ...DEFAULT_V5_STATS, standardOpened: 1 },
   };
 
   const preEvaluated = evaluateNewTrophies(base, cards);
@@ -682,6 +729,11 @@ export function applyDailyRolloverDetailed(
       ...next,
       streak: Math.max(1, state.streak) + 1,
       streakShields: availableShields - missedDays,
+      stats: {
+        ...DEFAULT_V5_STATS,
+        ...(state.stats || {}),
+        shieldsTriggered: (state.stats?.shieldsTriggered || 0) + missedDays,
+      },
     };
     const adv = advanceMosaic(next, illuminationsList);
     return {
@@ -862,11 +914,18 @@ export function evaluateNewTrophies(
   cards: Card[],
   extraContext?: { loupeMaxUsed?: boolean; gameMode?: string; accuracy?: number; packQuality?: string },
   trophiesList: TrophyItem[] = DEFAULT_TROPHIES
-): { unlocked: TrophyItem[]; nextTrophies: string[]; nextTimestamps: Record<string, string>; bonusXp: number } {
+): {
+  unlocked: TrophyItem[];
+  nextTrophies: string[];
+  nextTimestamps: Record<string, string>;
+  bonusXp: number;
+  bonusCoins: number;
+} {
   const existing = new Set(state.trophies);
   const nextTimestamps: Record<string, string> = { ...(state.trophyTimestamps || {}) };
   const unlocked: TrophyItem[] = [];
   let bonusXp = 0;
+  let bonusCoins = 0;
 
   const evalContext = {
     ...(extraContext || {}),
@@ -880,6 +939,7 @@ export function evaluateNewTrophies(
       nextTimestamps[trophy.id] = new Date().toISOString();
       unlocked.push(trophy);
       bonusXp += trophy.xp || 50;
+      bonusCoins += trophy.coins || 0;
     }
   }
 
@@ -888,6 +948,7 @@ export function evaluateNewTrophies(
     nextTrophies: Array.from(existing),
     nextTimestamps,
     bonusXp,
+    bonusCoins,
   };
 }
 

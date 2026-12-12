@@ -19,6 +19,7 @@ import {
   applyDailyRolloverDetailed,
   createEmptyPlayerState,
   createGuestState,
+  DEFAULT_V5_STATS,
   resolveAvatarSrc,
   type Card,
   type CardGift,
@@ -620,6 +621,10 @@ export function normalizeRawState(
     dailyCurioQuizWon: Boolean(parsed.dailyCurioQuizWon),
     dailyCurioQuizSetIds: Array.isArray(parsed.dailyCurioQuizSetIds) ? parsed.dailyCurioQuizSetIds : [],
     recentCurioQuizIds: Array.isArray(parsed.recentCurioQuizIds) ? parsed.recentCurioQuizIds : [],
+    stats: {
+      ...DEFAULT_V5_STATS,
+      ...(parsed.stats && typeof parsed.stats === "object" ? parsed.stats : {}),
+    },
     avatarArt: resolveAvatarSrc(parsed.avatarArt || base.avatarArt, illuminations),
     hasSeenTutorial:
       typeof parsed.hasSeenTutorial === "boolean" ? parsed.hasSeenTutorial : base.hasSeenTutorial,

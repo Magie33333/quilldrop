@@ -7,19 +7,21 @@ export interface TrophyCategoryItem {
   label_cs: string;
   label_en: string;
   icon: string;
+  image_url?: string;
   description_cs?: string;
   description_en?: string;
 }
 
 export type TrophyConditionType =
-  | "collection_count"       // Počet karet / kolofonů ve sbírce
+  | "collection_count"       // Celkový počet unikátních karet ve sbírce
+  | "collection_percent"     // Procentuální podíl vlastněných publikovaných karet (dynamicky se škáluje)
   | "specific_card"          // Vlastnictví konkrétního rukopisu / karty (dle UUID nebo ID)
   | "rarity_owned"           // Vlastnictví alespoň 1 karty dané rarity
   | "rarity_count"           // Počet karet dané rarity
   | "packs_opened"           // Celkový počet otevřených balíčků
   | "pack_quality_opened"    // Otevření balíčku konkrétní kvality (standard, refined, masterwork)
   | "games_played"           // Celkový počet splněných miniher
-  | "game_mode_played"       // Počet splněných miniher konkrétního typu (transcription, cipher, script, mood)
+  | "game_mode_played"       // Počet splněných miniher konkrétního typu (mood, cipher, paleo)
   | "transcription_accuracy" // Dosažení přesnosti přepisu (např. 100 %)
   | "streak_days"            // Délka denního bádání / streak (dny)
   | "mosaic_pieces"          // Počet složených dílků iluminace / mozaiky (16 dílků)
@@ -32,10 +34,15 @@ export type TrophyConditionType =
   | "night_scribe"           // Noční bádání (mezi 22:00 a 04:00)
   | "scriptorium_place"      // Karta z konkrétního skriptoria / města
   | "multiple_places"        // Kodexy z několika různých měst / skriptorií
+  | "century_span"           // Kodexy z několika různých staletí
   | "curio_unlocked"         // Přečtení / odemčení kuriozit či glos
   | "cipher"                 // Vlastnictví kolofonu se šifrou či kryptogramem
-  | "initial"                // Vlastnictví kolofonu s iluminovanou iniciálou
+  | "initial"                // Vlastnictví kolofonu s grafickým prvkem / iniciálou
   | "verse"                  // Vlastnictví veršovaného kolofonu
+  | "thematic_set"           // Počet karet splňujících tematický motiv kolofonu (dynamicky se rozšiřuje)
+  | "stat_counter"           // Trvalý herní čítač (např. noHintStreak, dailyChestsClaimed, allDupPacks...)
+  | "max_duplicates"         // Nejvyšší počet kopií jedné karty ve sbírce
+  | "has_motto"              // Nastavené osobní motto písaře na profilu
   | "custom";                // Vlastní podmínka nebo tajný kód
 
 export interface TrophyCondition {
@@ -53,10 +60,12 @@ export interface TrophyItem {
   text: string;
   text_en: string;
   xp: number;
+  coins?: number;
   initial: string;
   image_url?: string;
   difficulty: TrophyDifficulty;
-  category: string; // ID kategorie (dynamická)
+  category: string;
+  secret?: boolean;
   conditions?: TrophyCondition[];
   // Zpětná kompatibilita
   requirement_type?: string;
@@ -70,34 +79,34 @@ export const TROPHY_DIFFICULTY_META: Record<
   easy: {
     label_cs: "Lehká",
     label_en: "Easy",
-    color: "#2e7d32",
-    border: "#81c784",
-    bg: "#e8f5e9",
-    defaultXp: 75,
+    color: "#236B42",
+    border: "#56AC7A",
+    bg: "#E9F5EE",
+    defaultXp: 50,
   },
   medium: {
     label_cs: "Střední",
     label_en: "Medium",
-    color: "#b26a00",
-    border: "#ffb74d",
-    bg: "#fff8e1",
-    defaultXp: 200,
+    color: "#9B6408",
+    border: "#E0AE46",
+    bg: "#FDF4DE",
+    defaultXp: 120,
   },
   hard: {
     label_cs: "Těžká",
     label_en: "Hard",
-    color: "#c62828",
-    border: "#e57373",
-    bg: "#ffebee",
-    defaultXp: 400,
+    color: "#A62619",
+    border: "#DE7064",
+    bg: "#FCECEA",
+    defaultXp: 230,
   },
   impossible: {
-    label_cs: "Nemožná",
-    label_en: "Impossible",
-    color: "#6a1b9a",
-    border: "#ba68c8",
-    bg: "#f3e5f5",
-    defaultXp: 1000,
+    label_cs: "Mistrovská",
+    label_en: "Masterpiece",
+    color: "#62298A",
+    border: "#AC74CF",
+    bg: "#F4EBF9",
+    defaultXp: 480,
   },
 };
 
@@ -107,40 +116,54 @@ export const DEFAULT_TROPHY_CATEGORIES: TrophyCategoryItem[] = [
     label_cs: "Sběratelství",
     label_en: "Collection",
     icon: "📚",
-    description_cs: "Získávání karet, kompletace sbírek a vzácné kolofony",
-    description_en: "Collecting cards, completing sets, and rare colophons",
+    image_url: "/v5/trophy-cat-collection.jpg",
+    description_cs: "Získávání karet, růst sbírky, vzácnosti a staročeské prameny",
+    description_en: "Collecting cards, growing your codex, rarities, and vernacular gems",
   },
   {
     id: "study",
-    label_cs: "Bádání & streaky",
+    label_cs: "Bádání & série",
     label_en: "Study & Streaks",
     icon: "🕯️",
-    description_cs: "Pravidelné denní bádání, úrovně, skládání iluminací a rituály",
-    description_en: "Daily study streaks, leveling up, and illumination mosaics",
+    image_url: "/v5/trophy-cat-study.jpg",
+    description_cs: "Denní série, skládání 4×4 iluminací, truhly a denní kvízy",
+    description_en: "Daily streaks, 4×4 illuminations, daily chests, and curio quizzes",
   },
   {
     id: "palaeography",
     label_cs: "Paleografie & výzvy",
-    label_en: "Palaeography & Challenges",
+    label_en: "Palaeography & Trials",
     icon: "🔍",
-    description_cs: "Přepisy řádků, luštění písem a písařské zkoušky",
-    description_en: "Transcriptions, script recognition, and scribal trials",
+    image_url: "/v5/trophy-cat-paleo.jpg",
+    description_cs: "Nálada písaře, šifry, přepisy pod 10× lupou a série bez nápovědy",
+    description_en: "Scribe's mood, ciphers, 10× loupe transcriptions, and hintless streaks",
   },
   {
     id: "community",
-    label_cs: "Společenství",
-    label_en: "Community",
+    label_cs: "Cech & putování",
+    label_en: "Guild & Travels",
     icon: "🤝",
-    description_cs: "Výměny na tržišti, dary kolegům a pospolitost skriptoria",
-    description_en: "Market trades, gifts to fellow scholars, and scriptorium bonds",
+    image_url: "/v5/trophy-cat-community.jpg",
+    description_cs: "Směny, dary kolegům, ekonomika a skriptoria napříč Evropou",
+    description_en: "Trades, gifts, coin treasury, and scriptoria across Europe",
   },
   {
     id: "secrets",
-    label_cs: "Tajemství & kuriozity",
-    label_en: "Secrets & Curios",
+    label_cs: "Tajemství & řemeslo",
+    label_en: "Secrets & Craft",
     icon: "🗝️",
-    description_cs: "Skryté šifry, noční bádání, glosy a zapomenuté klenoty",
-    description_en: "Hidden ciphers, night scribing, curios, and lost relics",
+    image_url: "/v5/trophy-cat-secrets.jpg",
+    description_cs: "Šifry, iniciály, verše a skryté časové i herní rituály",
+    description_en: "Ciphers, initials, verse colophons, and hidden scribal rituals",
+  },
+  {
+    id: "humor",
+    label_cs: "Kuriozity & šprýmy",
+    label_en: "Humor & Quirks",
+    icon: "🐇",
+    image_url: "/v5/trophy-cat-humor.jpg",
+    description_cs: "Vtipné kolofony, stížnosti na zimu i žízeň a úsměvné situace ze hry",
+    description_en: "Witty colophons, complaints of thirst or fatigue, and funny mishaps",
   },
 ];
 
@@ -180,6 +203,19 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     unit_cs: "karet",
     default_value: 10,
   },
+  collection_percent: {
+    label_cs: "Procento objevených karet katalogu",
+    label_en: "Collection Completion %",
+    icon: "📈",
+    description_cs: "Procento vlastněných publikovaných karet (automaticky roste při přidání nových kolofonů)",
+    has_operator: false,
+    has_target: false,
+    has_value: true,
+    value_label_cs: "Procenta katalogu",
+    value_type: "number",
+    unit_cs: "%",
+    default_value: 25,
+  },
   specific_card: {
     label_cs: "Vlastnictví konkrétního rukopisu",
     label_en: "Own Specific Manuscript",
@@ -200,13 +236,13 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     has_target: true,
     target_label_cs: "Požadovaná rarita (nebo vyšší)",
     target_options: [
-      { value: "Unique", label_cs: "🟣 Unikátní (Unique)" },
-      { value: "Legendary", label_cs: "🟡 Legendární (Legendary) a vyšší" },
-      { value: "Epic", label_cs: "🟣 Epická (Epic) a vyšší" },
-      { value: "Rare", label_cs: "🔵 Vzácná (Rare) a vyšší" },
-      { value: "Uncommon", label_cs: "🟢 Neobyčejná (Uncommon) a vyšší" },
+      { value: "Unique", label_cs: "Unikátní (Unique)" },
+      { value: "Legendary", label_cs: "Legendární (Legendary) a vyšší" },
+      { value: "Epic", label_cs: "Epická (Epic) a vyšší" },
+      { value: "Rare", label_cs: "Vzácná (Rare) a vyšší" },
+      { value: "Uncommon", label_cs: "Neobyčejná (Uncommon) a vyšší" },
     ],
-    default_target: "Unique",
+    default_target: "Rare",
     has_value: false,
     value_type: "none",
   },
@@ -219,18 +255,17 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     has_target: true,
     target_label_cs: "Které rarity?",
     target_options: [
-      { value: "LegendaryOrUnique", label_cs: "👑 Legendární nebo Unikátní (součet obou nejvyšších rarit)" },
-      { value: "FiveLegendaryOrFiveUnique", label_cs: "🟡 Buď N Legendárních, NEBO N Unikátních" },
-      { value: "EpicOrHigher", label_cs: "✨ Epická a vyšší (Epic, Legendary, Unique)" },
-      { value: "RareOrHigher", label_cs: "💎 Vzácná a vyšší (Rare, Epic, Legendary, Unique)" },
-      { value: "Unique", label_cs: "🟣 Pouze Unikátní (Unique)" },
-      { value: "Legendary", label_cs: "🟡 Pouze Legendární (Legendary)" },
-      { value: "Epic", label_cs: "🟣 Pouze Epická (Epic)" },
-      { value: "Rare", label_cs: "🔵 Pouze Vzácná (Rare)" },
-      { value: "Uncommon", label_cs: "🟢 Pouze Neobyčejná (Uncommon)" },
-      { value: "Common", label_cs: "⚪ Pouze Běžná (Common)" },
+      { value: "LegendaryOrUnique", label_cs: "Legendární nebo Unikátní" },
+      { value: "EpicOrHigher", label_cs: "Epická a vyšší (Epic, Legendary, Unique)" },
+      { value: "RareOrHigher", label_cs: "Vzácná a vyšší (Rare+)" },
+      { value: "Unique", label_cs: "Pouze Unikátní (Unique)" },
+      { value: "Legendary", label_cs: "Pouze Legendární (Legendary)" },
+      { value: "Epic", label_cs: "Pouze Epická (Epic)" },
+      { value: "Rare", label_cs: "Pouze Vzácná (Rare)" },
+      { value: "Uncommon", label_cs: "Pouze Neobyčejná (Uncommon)" },
+      { value: "Common", label_cs: "Pouze Běžná (Common)" },
     ],
-    default_target: "LegendaryOrUnique",
+    default_target: "EpicOrHigher",
     has_value: true,
     value_label_cs: "Počet karet",
     value_type: "number",
@@ -254,52 +289,53 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     label_cs: "Otevření balíčku specifické kvality",
     label_en: "Opened Pack Quality",
     icon: "👑",
-    description_cs: "Hráč otevřel balíček dané úrovně",
+    description_cs: "Počet otevřených balíčků dané kvality",
     has_operator: false,
     has_target: true,
     target_label_cs: "Typ balíčku",
     target_options: [
-      { value: "standard", label_cs: "📦 Běžný balíček" },
-      { value: "refined", label_cs: "📜 Učencův balíček" },
-      { value: "masterwork", label_cs: "👑 Královský balíček" },
+      { value: "standard", label_cs: "Písařská složka (standard)" },
+      { value: "refined", label_cs: "Učencův svazek (refined)" },
+      { value: "masterwork", label_cs: "Královský kodex (masterwork)" },
     ],
     default_target: "masterwork",
-    has_value: false,
-    value_type: "none",
+    has_value: true,
+    value_label_cs: "Počet balíčků",
+    value_type: "number",
+    unit_cs: "ks",
+    default_value: 2,
   },
   games_played: {
     label_cs: "Počet splněných miniher celkem",
     label_en: "Total Minigames Solved",
     icon: "🎮",
-    description_cs: "Celkový počet úspěšně splněných písařských miniher napříč disciplínami",
+    description_cs: "Celkový počet odehraných výzev napříč disciplínami",
     has_operator: false,
     has_target: false,
     has_value: true,
     value_label_cs: "Počet miniher",
     value_type: "number",
     unit_cs: "miniher",
-    default_value: 10,
+    default_value: 5,
   },
   game_mode_played: {
-    label_cs: "Splněné minihry konkrétního režimu",
-    label_en: "Minigames by Mode",
+    label_cs: "Výhry v konkrétní disciplíně",
+    label_en: "Wins by Challenge Mode",
     icon: "✍️",
-    description_cs: "Počet splněných miniher vybrané disciplíny",
+    description_cs: "Počet úspěšně dokončených výzev dané disciplíny",
     has_operator: false,
     has_target: true,
     target_label_cs: "Která disciplína?",
     target_options: [
-      { value: "transcription", label_cs: "🔍 Paleografická transkripce (přepis řádků)" },
-      { value: "scholar", label_cs: "📜 Šifry & Písmo" },
-      { value: "cipher", label_cs: "🗝️ Šifra a kryptogram" },
-      { value: "script", label_cs: "🔤 Poznání písma" },
-      { value: "mood", label_cs: "🎭 Nálada písaře" },
+      { value: "mood", label_cs: "Nálada písaře" },
+      { value: "cipher", label_cs: "Šifry a písmo" },
+      { value: "paleo", label_cs: "Paleografická lupa (přepis)" },
     ],
-    default_target: "transcription",
+    default_target: "paleo",
     has_value: true,
-    value_label_cs: "Počet splněných her",
+    value_label_cs: "Počet výher",
     value_type: "number",
-    unit_cs: "her",
+    unit_cs: "výher",
     default_value: 5,
   },
   transcription_accuracy: {
@@ -316,7 +352,7 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     default_value: 100,
   },
   streak_days: {
-    label_cs: "Délka denního bádání (streak)",
+    label_cs: "Délka denní série (streak)",
     label_en: "Daily Study Streak",
     icon: "🕯️",
     description_cs: "Počet po sobě jdoucích dní každodenní návštěvy skriptoria",
@@ -365,7 +401,7 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     value_label_cs: "Úroveň (Level)",
     value_type: "number",
     unit_cs: "Level",
-    default_value: 5,
+    default_value: 10,
   },
   player_xp: {
     label_cs: "Celkový počet získaných XP",
@@ -384,20 +420,20 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     label_cs: "Množství zlaťáků v pokladnici",
     label_en: "Gold Coins Balance",
     icon: "💰",
-    description_cs: "Zůstatek grošů / zlaťáků v písařské truhlici",
+    description_cs: "Zůstatek zlaťáků v písařské truhlici",
     has_operator: true,
     has_target: false,
     has_value: true,
-    value_label_cs: "Počet zlaťáků v pokladnici",
+    value_label_cs: "Počet zlaťáků",
     value_type: "number",
     unit_cs: "zlaťáků",
-    default_value: 250,
+    default_value: 500,
   },
   gift_sent: {
     label_cs: "Darování či výměna karet",
     label_en: "Gift or Trade Completed",
     icon: "🤝",
-    description_cs: "Počet darovaných nebo směněných karet s kolegy ve skriptoriu",
+    description_cs: "Celkový počet odeslaných/přijatých darů a směn v cechu",
     has_operator: false,
     has_target: false,
     has_value: true,
@@ -407,10 +443,10 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     default_value: 1,
   },
   loupe_zoom: {
-    label_cs: "Použití paleografické lupy na 1000 %",
-    label_en: "Use Loupe at 1000% Zoom",
+    label_cs: "Použití paleografické lupy na 10×",
+    label_en: "Use Loupe at 10× Zoom",
     icon: "🔎",
-    description_cs: "Automaticky se splní při přiblížení lupy na maximum (1000 %)",
+    description_cs: "Přiblížení paleografické lupy na maximum",
     has_operator: false,
     has_target: false,
     has_value: false,
@@ -418,9 +454,9 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
   },
   night_scribe: {
     label_cs: "Noční bádání (mezi 22:00 a 04:00)",
-    label_en: "Night Scribe (22:00-04:00)",
+    label_en: "Night Scribe (22:00–04:00)",
     icon: "🌙",
-    description_cs: "Automaticky se splní při návštěvě v nočních hodinách",
+    description_cs: "Návštěva a akce ve skriptoriu v nočních hodinách",
     has_operator: false,
     has_target: false,
     has_value: false,
@@ -433,77 +469,156 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     description_cs: "Počet kodexů pocházejících ze zadaného města či skriptoria",
     has_operator: false,
     has_target: true,
-    target_label_cs: "Které město / skriptorium?",
+    target_label_cs: "Město / skriptorium",
     target_options: [
       { value: "praha", label_cs: "Praha (Klementinum / NK ČR / Karlov)" },
       { value: "vyssi-brod", label_cs: "Vyšší Brod (Cisterciáci)" },
-      { value: "olomouc", label_cs: "Olomouc (Vědecká knihovna)" },
-      { value: "roudnice", label_cs: "Roudnice nad Labem (Augustiniáni)" },
-      { value: "krakov", label_cs: "Krakov / Kazimierz (Polsko)" },
-      { value: "bologna", label_cs: "Bologna (Itálie)" },
-      { value: "austria", label_cs: "Rakousko (Klosterneuburg / Vídeň)" },
+      { value: "olomouc", label_cs: "Olomouc" },
+      { value: "roudnice", label_cs: "Roudnice nad Labem" },
+      { value: "krakov", label_cs: "Krakov" },
+      { value: "bologna", label_cs: "Bologna" },
     ],
     default_target: "praha",
     has_value: true,
-    value_label_cs: "Počet kodexů z lokality",
+    value_label_cs: "Počet kodexů",
     value_type: "number",
     unit_cs: "kodexů",
-    default_value: 3,
+    default_value: 5,
   },
   multiple_places: {
-    label_cs: "Kodexy z různých měst / klášterů",
-    label_en: "Codices from Different Places",
+    label_cs: "Kodexy z různých míst vzniku",
+    label_en: "Codices from Distinct Places",
     icon: "🗺️",
-    description_cs: "Hráč musí vlastnit kodexy pocházející z tolika různých měst či skriptorií",
+    description_cs: "Počet odlišných známých míst původu vlastněných karet",
     has_operator: false,
     has_target: false,
     has_value: true,
-    value_label_cs: "Počet různých měst",
+    value_label_cs: "Počet různých míst",
     value_type: "number",
-    unit_cs: "různých měst",
+    unit_cs: "míst",
+    default_value: 4,
+  },
+  century_span: {
+    label_cs: "Karty z různých staletí",
+    label_en: "Codices Spanning Centuries",
+    icon: "⏳",
+    description_cs: "Počet odlišných historických staletí zastoupených ve sbírce",
+    has_operator: false,
+    has_target: false,
+    has_value: true,
+    value_label_cs: "Počet staletí",
+    value_type: "number",
+    unit_cs: "staletí",
     default_value: 3,
   },
   curio_unlocked: {
-    label_cs: "Přečtení glos a kuriozit",
-    label_en: "Curios & Marginalia Read",
+    label_cs: "Přečtené zajímavosti dne",
+    label_en: "Daily Curios Read",
     icon: "📖",
-    description_cs: "Hráč prozkoumal a odemkl písařské glosy či marginálie",
+    description_cs: "Počet odemčených zajímavostí dne",
     has_operator: false,
     has_target: false,
     has_value: true,
-    value_label_cs: "Počet přečtených glos",
+    value_label_cs: "Počet zajímavostí",
     value_type: "number",
-    unit_cs: "glos",
-    default_value: 3,
+    unit_cs: "zajímavostí",
+    default_value: 10,
   },
   cipher: {
-    label_cs: "Kolofony se středověkou šifrou",
+    label_cs: "Kolofony se šifrou nebo kryptogramem",
     label_en: "Colophons with Cipher",
     icon: "🗝️",
-    description_cs: "Vlastnictví kolofonů obsahujících středověkou šifru či kryptogram",
+    description_cs: "Vlastnictví kolofonů obsahujících šifru nebo slovní hříčku",
     has_operator: false,
     has_target: false,
     has_value: true,
     value_label_cs: "Počet šifrovaných kolofonů",
     value_type: "number",
     unit_cs: "kolofonů",
-    default_value: 1,
+    default_value: 2,
   },
   initial: {
-    label_cs: "Kolofon s iluminovanou iniciálou",
-    label_en: "Colophon with Initial",
+    label_cs: "Kolofony s iniciálou nebo grafickým prvkem",
+    label_en: "Colophon with Graphic Element / Colour",
     icon: "🎨",
-    description_cs: "Vlastnictví kolofonu zdobeného bohatě iluminovanou iniciálou",
+    description_cs: "Počet vlastněných kolofonů s rubrikací, iniciálou či grafickým prvkem",
     has_operator: false,
     has_target: false,
-    has_value: false,
-    value_type: "none",
+    has_value: true,
+    value_label_cs: "Počet karet",
+    value_type: "number",
+    unit_cs: "karet",
+    default_value: 3,
   },
   verse: {
     label_cs: "Veršovaný či rýmovaný kolofon",
     label_en: "Rhymed Colophon",
     icon: "🎶",
-    description_cs: "Vlastnictví karty s veršovaným či rýmovaným kolofonem",
+    description_cs: "Vlastnictví veršovaného nebo rýmovaného kolofonu",
+    has_operator: false,
+    has_target: false,
+    has_value: true,
+    value_label_cs: "Počet karet",
+    value_type: "number",
+    unit_cs: "karet",
+    default_value: 1,
+  },
+  thematic_set: {
+    label_cs: "Tematický motiv v kolofonech",
+    label_en: "Thematic Colophon Motif",
+    icon: "🎭",
+    description_cs: "Dynamicky vyhledává vlastněné kolofony podle tématu (víno, kletby, láska, únava, čeština, Itálie…)",
+    has_operator: false,
+    has_target: true,
+    target_label_cs: "Téma kolofonu",
+    target_options: [
+      { value: "wine", label_cs: "Víno, pivo a žízeň" },
+      { value: "curse", label_cs: "Kletby na zloděje a šibenice" },
+      { value: "love", label_cs: "Láska, dívky a polibky" },
+      { value: "burnout", label_cs: "Únava, bolavé ruce a stížnosti" },
+      { value: "czech", label_cs: "Staročeské formule a Čechy" },
+      { value: "italy", label_cs: "Italská skriptoria" },
+      { value: "onion", label_cs: "Cibule, mazanec nebo Kříž z Telče" },
+    ],
+    default_target: "wine",
+    has_value: true,
+    value_label_cs: "Počet karet",
+    value_type: "number",
+    unit_cs: "karet",
+    default_value: 2,
+  },
+  stat_counter: {
+    label_cs: "Trvalý herní čítač (V5Stats)",
+    label_en: "Persistent Stat Counter",
+    icon: "📊",
+    description_cs: "Hodnota trvalého počitadla ze stavu hráče (např. noHintStreak, duplicatesSold)",
+    has_operator: false,
+    has_target: true,
+    target_label_cs: "Klíč čítače",
+    has_value: true,
+    value_label_cs: "Cílová hodnota",
+    value_type: "number",
+    unit_cs: "",
+    default_value: 1,
+  },
+  max_duplicates: {
+    label_cs: "Nejvíce kopií jediné karty",
+    label_en: "Max Copies of One Card",
+    icon: "🃏",
+    description_cs: "Počet kopií téže karty ve sbírce hráče",
+    has_operator: false,
+    has_target: false,
+    has_value: true,
+    value_label_cs: "Počet kopií",
+    value_type: "number",
+    unit_cs: "×",
+    default_value: 5,
+  },
+  has_motto: {
+    label_cs: "Nastavené motto písaře",
+    label_en: "Scribe's Motto Set",
+    icon: "🖋️",
+    description_cs: "Hráč má na profilu připnutý vybraný kolofon jako osobní heslo",
     has_operator: false,
     has_target: false,
     has_value: false,
@@ -513,7 +628,7 @@ export const TROPHY_CONDITION_META: Record<TrophyConditionType, TrophyConditionM
     label_cs: "Vlastní / Speciální podmínka",
     label_en: "Custom / Special Requirement",
     icon: "⚙️",
-    description_cs: "Ručně zadaný klíč nebo podmínka vyhodnocovaná specificky",
+    description_cs: "Ručně zadaný klíč nebo ID trofeje",
     has_target: true,
     target_label_cs: "Identifikátor / Klíč",
     has_value: true,
@@ -532,779 +647,857 @@ export function formatConditionHuman(cond: TrophyCondition): string {
 
   switch (cond.type) {
     case "collection_count":
-      return `Vlastnit ${opWord} ${val} unikátních kodexů ve sbírce`;
+      return `Vlastnit ${opWord} ${val} unikátních kolofonů ve sbírce`;
+    case "collection_percent":
+      return `Objevit ${opWord} ${val} % všech publikovaných kolofonů`;
     case "specific_card":
       return `Vlastnit konkrétní rukopis: „${target || val}“`;
     case "rarity_owned": {
       const rLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target || "Rare";
-      return `Vlastnit alespoň 1 kartu s raritou: ${rLabel}`;
+      return `Vlastnit alespoň 1 kartu rarity: ${rLabel}`;
     }
     case "rarity_count": {
-      if (target === "FiveLegendaryOrFiveUnique") {
-        return `Vlastnit buď ${opWord} ${val} Legendárních, NEBO ${opWord} ${val} Unikátních karet`;
-      }
       const rLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target || "vybrané rarity";
       return `Vlastnit ${opWord} ${val} karet rarity: ${rLabel}`;
     }
     case "packs_opened":
       return `Otevřít ${opWord} ${val} balíčků ve skriptoriu`;
     case "pack_quality_opened": {
-      const qLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target || "zvolené kvality";
-      return `Otevřít alespoň jeden ${qLabel}`;
+      const qLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target;
+      return `Otevřít ${opWord} ${val}× ${qLabel}`;
     }
     case "games_played":
-      return `Úspěšně splnit ${opWord} ${val} písařských miniher`;
+      return `Splnit ${opWord} ${val} písařských výzev`;
     case "game_mode_played": {
-      const mLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target || "vybrané disciplíny";
-      return `Úspěšně absolvovat ${opWord} ${val} miniher v disciplíně: ${mLabel}`;
+      const mLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target;
+      return `Vyhrát ${opWord} ${val}× výzvu: ${mLabel}`;
     }
     case "transcription_accuracy":
-      return `Dosáhnout přesnosti ${opWord} ${val} % v paleografické transkripci`;
+      return `Dosáhnout ${opWord} ${val} % přesnosti v transkripci`;
     case "streak_days":
-      return `Udržet nepřetržité denní bádání (streak) ${opWord} ${val} dní`;
+      return `Udržet denní sérii alespoň ${val} dní`;
     case "mosaic_pieces":
-      return Number(val) >= 16 && op === ">="
-        ? `Složit celou 16dílnou mozaiku iluminace`
-        : `Složit ${opWord} ${val} dílků mozaiky iluminace`;
+      return `Složit ${opWord} ${val} dílků 4×4 iluminace`;
     case "gallery_count":
-      return `Dokončit a uložit do galerie ${opWord} ${val} celistvá 16dílná mistrovská díla`;
+      return `Dokončit ${opWord} ${val} celých iluminací v galerii`;
     case "player_level":
-      return `Dosáhnout ${opWord} ${val}. písařské úrovně (Level ${val})`;
+      return `Dosáhnout úrovně ${val}`;
     case "player_xp":
-      return `Získat ${opWord} ${val} zkušenostních bodů (XP)`;
+      return `Nasbírat alespoň ${val} XP`;
     case "player_coins":
-      return `Nashromáždit ${opWord} ${val} zlaťáků v písařské pokladnici`;
+      return `Mít v truhlici alespoň ${val} zlaťáků`;
     case "gift_sent":
-      return `Darovat či směnit ${opWord} ${val} karet s kolegy`;
+      return `Odeslat či přijmout ${opWord} ${val} darů nebo směn`;
     case "loupe_zoom":
-      return `Použít paleografickou lupu při maximálním zvětšení 1000 %`;
+      return "Přiblížit paleografickou lupu na 10×";
     case "night_scribe":
-      return `Bádat ve skriptoriu v nočních hodinách (mezi 22:00 a 4:00)`;
-    case "scriptorium_place": {
-      const pLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target || "vybrané lokality";
-      return `Vlastnit ${opWord} ${val} kodexů z lokality: ${pLabel}`;
-    }
+      return "Bádat v noci mezi 22:00 a 04:00";
+    case "scriptorium_place":
+      return `Vlastnit ${opWord} ${val} kolofonů z místa: ${target}`;
     case "multiple_places":
-      return `Vlastnit kodexy pocházející ${opWord} ze ${val} různých měst či skriptorií`;
+      return `Vlastnit kolofony z alespoň ${val} různých míst`;
+    case "century_span":
+      return `Vlastnit rukopisy z alespoň ${val} různých staletí`;
     case "curio_unlocked":
-      return `Odemknout a prozkoumat ${opWord} ${val} písařských glos`;
+      return `Odemknout alespoň ${val} zajímavostí dne`;
     case "cipher":
-      return `Vlastnit ${opWord} ${val} kolofonů se středověkou šifrou či kryptogramem`;
+      return `Vlastnit ${opWord} ${val} kolofonů se šifrou či slovní hříčkou`;
     case "initial":
-      return `Vlastnit alespoň 1 kolofon zdobený iluminovanou iniciálou`;
+      return `Vlastnit ${opWord} ${val} kolofonů s iniciálou / rubrikací / grafickým prvkem`;
     case "verse":
-      return `Vlastnit alespoň 1 veršovaný či rýmovaný kolofon`;
-    case "custom":
-      return `Speciální podmínka (${cond.operator || ">="}): ${target || val}`;
+      return `Vlastnit ${opWord} ${val} veršovaný kolofon`;
+    case "thematic_set": {
+      const tLabel = meta.target_options?.find((o) => o.value === target)?.label_cs || target;
+      return `Vlastnit ${opWord} ${val} kolofonů s tématem: ${tLabel}`;
+    }
+    case "stat_counter":
+      return `Čítač ${target}: alespoň ${val}`;
+    case "max_duplicates":
+      return `Vlastnit alespoň ${val} kopií téže karty`;
+    case "has_motto":
+      return "Připnout si vybraný kolofon jako heslo na profil";
     default:
-      return `${meta.label_cs}: ${target ? target + " - " : ""}${opWord} ${val}`;
+      return `${meta.label_cs}: ${target || val}`;
   }
 }
 
-// Zpětná kompatibilita pro TROPHY_CATEGORY_META
-export const TROPHY_CATEGORY_META: Record<string, { label_cs: string; label_en: string; icon: string }> = {
-  collection: { label_cs: "Sběratelství", label_en: "Collection", icon: "📚" },
-  study: { label_cs: "Bádání & streaky", label_en: "Study & Streaks", icon: "🕯️" },
-  palaeography: { label_cs: "Paleografie & výzvy", label_en: "Palaeography & Challenges", icon: "🔍" },
-  community: { label_cs: "Společenství", label_en: "Community", icon: "🤝" },
-  secrets: { label_cs: "Tajemství & kuriozity", label_en: "Secrets & Curios", icon: "🗝️" },
-};
-
 export const DEFAULT_TROPHIES: TrophyItem[] = [
-  // 🟢 LEHKÁ (EASY) – 12 výzev (75–100 XP)
+  // ==================== 1. SBĚRATELSTVÍ (COLLECTION) ====================
   {
     id: "first-spark",
     title: "První jiskra",
-    title_en: "First Spark",
-    text: "Vstupte do skriptoria a otevřete svůj první balíček",
-    text_en: "Enter the scriptorium and open your first pack",
-    xp: 75,
-    initial: "Q",
-    image_url: "/thumbs/colophons/67595.jpg",
+    title_en: "The First Spark",
+    text: "Rozpečeť svůj první balíček a vydej se do světa středověkých písařů.",
+    text_en: "Unseal your first bundle and step into the world of medieval scribes.",
+    xp: 45,
+    coins: 15,
+    initial: "✨",
     difficulty: "easy",
-    category: "study",
+    category: "collection",
     conditions: [{ type: "packs_opened", value: 1 }],
-    requirement_type: "packs_opened",
-    requirement_value: 1,
   },
   {
     id: "first-pack",
-    title: "Novic skriptoria",
-    title_en: "Scriptorium Novice",
-    text: "Získejte alespoň 5 různých kolofonů do své sbírky",
-    text_en: "Collect at least 5 different colophons in your library",
-    xp: 75,
-    initial: "S",
-    image_url: "/thumbs/colophons/27217.jpg",
+    title: "Mladý sběratel",
+    title_en: "Apprentice Collector",
+    text: "Shromáždi ve sbírce svých prvních 5 unikátních kolofonů.",
+    text_en: "Collect your first 5 unique medieval colophons.",
+    xp: 50,
+    coins: 20,
+    initial: "📜",
     difficulty: "easy",
     category: "collection",
     conditions: [{ type: "collection_count", value: 5 }],
-    requirement_type: "collection_count",
-    requirement_value: 5,
   },
   {
-    id: "apprentice-scribe",
-    title: "Písařský tovaryš",
-    title_en: "Apprentice Scribe",
-    text: "Shromážděte alespoň 10 různých středověkých kodexů",
-    text_en: "Gather at least 10 unique medieval codices",
-    xp: 100,
-    initial: "A",
-    image_url: "/thumbs/illuminations/eadwine-scribe.jpg",
+    id: "collector",
+    title: "Ochránce kodexů",
+    title_en: "Keeper of Codices",
+    text: "Rozšiř svou knihovnu na 15 různých středověkých kolofonů.",
+    text_en: "Expand your personal library to 15 unique colophons.",
+    xp: 60,
+    coins: 25,
+    initial: "📖",
     difficulty: "easy",
     category: "collection",
-    conditions: [{ type: "collection_count", value: 10 }],
-    requirement_type: "collection_count",
-    requirement_value: 10,
+    conditions: [{ type: "collection_count", value: 15 }],
   },
   {
-    id: "first-trial",
+    id: "bibliophile",
+    title: "Bibliofil skriptoria",
+    title_en: "Scriptorium Bibliophile",
+    text: "Shromáždi nejméně 35 unikátních kolofonů z historických rukopisů.",
+    text_en: "Gather at least 35 unique colophons from historic manuscripts.",
+    xp: 115,
+    coins: 45,
+    initial: "🏛️",
+    difficulty: "medium",
+    category: "collection",
+    conditions: [{ type: "collection_count", value: 35 }],
+  },
+  {
+    id: "quarter-codex",
+    title: "Čtvrtina archivu",
+    title_en: "Quarter Archive",
+    text: "Objev alespoň 25 % všech aktuálně publikovaných kolofonů ve hře.",
+    text_en: "Discover at least 25% of all currently published colophons.",
+    xp: 140,
+    coins: 55,
+    initial: "📚",
+    difficulty: "medium",
+    category: "collection",
+    conditions: [{ type: "collection_percent", value: 25 }],
+  },
+  {
+    id: "half-scriptorium",
+    title: "Polovina poznání",
+    title_en: "Halfway Through the Vault",
+    text: "Získej přes polovinu (50 %) všech publikovaných kolofonů v katalogu.",
+    text_en: "Collect at least 50% of all published colophons in the catalog.",
+    xp: 250,
+    coins: 95,
+    initial: "🦉",
+    difficulty: "hard",
+    category: "collection",
+    conditions: [{ type: "collection_percent", value: 50 }],
+  },
+  {
+    id: "grand-archivist",
+    title: "Velký archivář Čech",
+    title_en: "Grand Archivist of Bohemia",
+    text: "Objev alespoň 85 % celého publikovaného katalogu středověkých kolofonů.",
+    text_en: "Uncover at least 85% of the entire published colophon catalog.",
+    xp: 520,
+    coins: 210,
+    initial: "👑",
+    difficulty: "impossible",
+    category: "collection",
+    conditions: [{ type: "collection_percent", value: 85 }],
+  },
+  {
+    id: "rare-find",
+    title: "Šťastný nález",
+    title_en: "A Rare Discovery",
+    text: "Získej do své sbírky alespoň jednu kartu Vzácné či vyšší rarity.",
+    text_en: "Obtain at least one Rare or higher tier colophon card.",
+    xp: 55,
+    coins: 20,
+    initial: "💎",
+    difficulty: "easy",
+    category: "collection",
+    conditions: [{ type: "rarity_owned", target: "Rare" }],
+  },
+  {
+    id: "purple-vellum",
+    title: "Epická záře",
+    title_en: "Epic Illumination",
+    text: "Otevři a ulož do sbírky kartu Epické nebo vyšší rarity.",
+    text_en: "Add an Epic or higher rarity colophon card to your collection.",
+    xp: 115,
+    coins: 45,
+    initial: "🟣",
+    difficulty: "medium",
+    category: "collection",
+    conditions: [{ type: "rarity_owned", target: "Epic" }],
+  },
+  {
+    id: "illuminated-treasure",
+    title: "Poklad skriptoria",
+    title_en: "Treasury Relic",
+    text: "Ulovený klenot! Vlastni alespoň jednu Legendární nebo Unikátní kartu.",
+    text_en: "A prized treasure! Own at least one Legendary or Unique card.",
+    xp: 230,
+    coins: 90,
+    initial: "🌟",
+    difficulty: "hard",
+    category: "collection",
+    conditions: [{ type: "rarity_owned", target: "Legendary" }],
+  },
+  {
+    id: "epic-quartet",
+    title: "Fialová sbírka",
+    title_en: "Imperial Vellum Set",
+    text: "Nashromáždi alespoň 5 karet Epické, Legendární nebo Unikátní kvality.",
+    text_en: "Gather at least 5 cards of Epic, Legendary, or Unique quality.",
+    xp: 220,
+    coins: 85,
+    initial: "⚜️",
+    difficulty: "hard",
+    category: "collection",
+    conditions: [{ type: "rarity_count", target: "EpicOrHigher", value: 5 }],
+  },
+  {
+    id: "golden-trinity",
+    title: "Zlatá trojice",
+    title_en: "Golden Trinity",
+    text: "Vlastni současně 3 Legendární nebo Unikátní kolofony.",
+    text_en: "Own 3 Legendary or Unique colophons at the same time.",
+    xp: 480,
+    coins: 190,
+    initial: "🏆",
+    difficulty: "impossible",
+    category: "collection",
+    conditions: [{ type: "rarity_count", target: "LegendaryOrUnique", value: 3 }],
+  },
+  {
+    id: "bathmaid-patron",
+    title: "Mecenáš královské huti",
+    title_en: "Royal Binder's Patron",
+    text: "Rozpečeť alespoň 2 prémiové balíčky Královský kodex.",
+    text_en: "Unseal at least 2 Royal Codex bundles.",
+    xp: 115,
+    coins: 40,
+    initial: "📘",
+    difficulty: "medium",
+    category: "collection",
+    conditions: [{ type: "pack_quality_opened", target: "masterwork", value: 2 }],
+  },
+  {
+    id: "royal-librarian",
+    title: "Neúnavný pečetník",
+    title_en: "Relentless Seal-Breaker",
+    text: "Rozlom voskovou pečeť u 25 balíčků karet ve skriptoriu.",
+    text_en: "Break the wax seal on 25 card bundles in the scriptorium.",
+    xp: 210,
+    coins: 80,
+    initial: "📦",
+    difficulty: "hard",
+    category: "collection",
+    conditions: [{ type: "packs_opened", value: 25 }],
+  },
+  {
+    id: "czech-tongue",
+    title: "Strážce staročeštiny",
+    title_en: "Guardian of Old Czech",
+    text: "Shromáždi 3 kolofony obsahující staročeské formulace či českou glosu.",
+    text_en: "Collect 3 colophons featuring Old Czech inscriptions or glosses.",
+    xp: 120,
+    coins: 45,
+    initial: "🦁",
+    difficulty: "medium",
+    category: "collection",
+    conditions: [{ type: "thematic_set", target: "czech", value: 3 }],
+  },
+
+  // ==================== 2. BÁDÁNÍ & SÉRIE (STUDY & STREAKS) ====================
+  {
+    id: "streak-3",
+    title: "Ranní rutina písaře",
+    title_en: "Scribe's Morning Habit",
+    text: "Navštiv skriptorium 3 dny po sobě a udržuj plamen poznání.",
+    text_en: "Visit the scriptorium 3 days in a row without breaking your flame.",
+    xp: 50,
+    coins: 20,
+    initial: "🔥",
+    difficulty: "easy",
+    category: "study",
+    conditions: [{ type: "streak_days", value: 3 }],
+  },
+  {
+    id: "streak-7",
+    title: "Týden v klášterní cele",
+    title_en: "A Week in the Scriptorium",
+    text: "Vydrž s pravidelným denním bádáním celých 7 dní bez přerušení.",
+    text_en: "Maintain your daily study streak for a full 7 days.",
+    xp: 125,
+    coins: 50,
+    initial: "🕯️",
+    difficulty: "medium",
+    category: "study",
+    conditions: [{ type: "streak_days", value: 7 }],
+  },
+  {
+    id: "streak-14",
+    title: "Dvoutýdenní vytrvalec",
+    title_en: "Fortnight Devotee",
+    text: "Dosažení 14denní nepřetržité série vyžaduje skutečnou kázeň písaře.",
+    text_en: "Reach a 14-day unbroken streak through true scribal dedication.",
+    xp: 250,
+    coins: 100,
+    initial: "⏳",
+    difficulty: "hard",
+    category: "study",
+    conditions: [{ type: "streak_days", value: 14 }],
+  },
+  {
+    id: "mosaic-master",
+    title: "Mistr iluminace",
+    title_en: "Illumination Master",
+    text: "Odkryj všech 16 čtverců jedné iluminované mozaiky a ulož ji do galerie.",
+    text_en: "Uncover all 16 squares of a 4×4 illumination mosaic into your gallery.",
+    xp: 260,
+    coins: 100,
+    initial: "🖼️",
+    difficulty: "hard",
+    category: "study",
+    conditions: [{ type: "mosaic_pieces", value: 16 }],
+  },
+  {
+    id: "gallery-patron",
+    title: "Kustos galerie",
+    title_en: "Gallery Curator",
+    text: "Slož kompletně alespoň 2 různá mistrovská díla ze 12 cyklů iluminací.",
+    text_en: "Complete at least 2 full 16-piece illuminations in your gallery.",
+    xp: 480,
+    coins: 190,
+    initial: "🎭",
+    difficulty: "impossible",
+    category: "study",
+    conditions: [{ type: "gallery_count", value: 2 }],
+  },
+  {
+    id: "golden-chest",
+    title: "Pořádkumilovný písař",
+    title_en: "Daily Chest Seeker",
+    text: "Splň všechny tři denní cíle a vyzvedni Denní truhlu alespoň 3×.",
+    text_en: "Complete all 3 daily goals and claim the Daily Chest 3 times.",
+    xp: 55,
+    coins: 20,
+    initial: "🧰",
+    difficulty: "easy",
+    category: "study",
+    conditions: [{ type: "stat_counter", target: "dailyChestsClaimed", value: 3 }],
+  },
+  {
+    id: "curio-reader",
+    title: "Hlava otevřená",
+    title_en: "Curious Mind",
+    text: "Odemkni a pročti alespoň 10 historických zajímavostí ze světa knih.",
+    text_en: "Unlock and explore at least 10 historical manuscript curiosities.",
+    xp: 55,
+    coins: 20,
+    initial: "📘",
+    difficulty: "easy",
+    category: "study",
+    conditions: [{ type: "curio_unlocked", value: 10 }],
+  },
+  {
+    id: "living-encyclopedia",
+    title: "Živá encyklopedie",
+    title_en: "Living Encyclopedia",
+    text: "Odemkni nejméně 30 zajímavostí dne a staň se znalcem knižní kultury.",
+    text_en: "Unlock 30 daily curiosities and master medieval book lore.",
+    xp: 220,
+    coins: 85,
+    initial: "🦉",
+    difficulty: "hard",
+    category: "study",
+    conditions: [{ type: "curio_unlocked", value: 30 }],
+  },
+  {
+    id: "open-mind",
+    title: "Mistr denního kvízu",
+    title_en: "Daily Quiz Savant",
+    text: "Odpověz správně v denním kvízu ze zajímavostí alespoň 3×.",
+    text_en: "Win the Daily Curiosity Quiz at least 3 times.",
+    xp: 120,
+    coins: 45,
+    initial: "🧠",
+    difficulty: "medium",
+    category: "study",
+    conditions: [{ type: "stat_counter", target: "curioQuizzesWon", value: 3 }],
+  },
+  {
+    id: "scribe-rank-10",
+    title: "Mistr skriptoria",
+    title_en: "Tenth-Rank Scribe",
+    text: "Vypracuj se zkušenostmi až na 10. písařskou úroveň.",
+    text_en: "Earn enough experience to reach Scribe Level 10.",
+    xp: 140,
+    coins: 55,
+    initial: "🏅",
+    difficulty: "medium",
+    category: "study",
+    conditions: [{ type: "player_level", value: 10 }],
+  },
+
+  // ==================== 3. PALEOGRAFIE & VÝZVY (PALAEOGRAPHY) ====================
+  {
+    id: "first-challenge",
     title: "První zkouška",
-    title_en: "First Trial",
-    text: "Úspěšně absolvujte svou první písařskou minihru",
-    text_en: "Successfully pass your first scribal minigame",
-    xp: 75,
-    initial: "✍️",
-    image_url: "/thumbs/colophons/67711.jpg",
+    title_en: "First Trial Passed",
+    text: "Dokonči svou první libovolnou výzvu ze tří disciplín skriptoria.",
+    text_en: "Complete your first challenge in any of the three scriptorium modes.",
+    xp: 45,
+    coins: 15,
+    initial: "⚔️",
     difficulty: "easy",
     category: "palaeography",
     conditions: [{ type: "games_played", value: 1 }],
-    requirement_type: "games_played",
-    requirement_value: 1,
   },
   {
-    id: "initial-master",
-    title: "Zlatá iniciála",
-    title_en: "Golden Initial",
-    text: "Získejte kartu kolofonu zdobenou iluminovanou iniciálou",
-    text_en: "Acquire a colophon card adorned with an illuminated initial",
-    xp: 100,
-    initial: "M",
-    image_url: "/thumbs/illuminations/wenceslas-initial.jpg",
-    difficulty: "easy",
-    category: "collection",
-    conditions: [{ type: "custom", target: "initial", value: "initial" }],
-    requirement_type: "custom",
-    requirement_value: "initial",
+    id: "mood-connoisseur",
+    title: "Čtenář duší",
+    title_en: "Reader of Scribal Souls",
+    text: "Úspěšně vyřeš 5 výzev v disciplíně Nálada písaře.",
+    text_en: "Win 5 Scribe's Mood challenges accurately.",
+    xp: 110,
+    coins: 40,
+    initial: "🎭",
+    difficulty: "medium",
+    category: "palaeography",
+    conditions: [{ type: "game_mode_played", target: "mood", value: 5 }],
   },
   {
-    id: "verse-lover",
-    title: "Pěvec latinský",
-    title_en: "Latin Versifier",
-    text: "Získejte veršovaný či rýmovaný kolofon do své sbírky",
-    text_en: "Acquire a rhymed or metrical colophon into your collection",
-    xp: 100,
-    initial: "C",
-    image_url: "/thumbs/colophons/26741.jpg",
-    difficulty: "easy",
-    category: "collection",
-    conditions: [{ type: "custom", target: "verse", value: "verse" }],
-    requirement_type: "custom",
-    requirement_value: "verse",
+    id: "script-connoisseur",
+    title: "Znalec písem a šifer",
+    title_en: "Script & Cipher Connoisseur",
+    text: "Vyhraj 5 výzev v disciplíně Šifry a písmo.",
+    text_en: "Win 5 Ciphers & Scripts challenges.",
+    xp: 125,
+    coins: 45,
+    initial: "🔤",
+    difficulty: "medium",
+    category: "palaeography",
+    conditions: [{ type: "game_mode_played", target: "cipher", value: 5 }],
   },
   {
-    id: "loupe-glance",
-    title: "Oko ostříže",
-    title_en: "Hawk's Eye",
-    text: "Prozkoumejte písařské tahy s paleografickou lupou při 1000% zvětšení",
-    text_en: "Examine scribal strokes with the palaeographical loupe at 1000% zoom",
-    xp: 75,
+    id: "diligent-transcriber",
+    title: "Pečlivý přepisovač",
+    title_en: "Diligent Transcriber",
+    text: "Úspěšně rozlušti 5 přepisů středověkých řádků pod Paleografickou lupou.",
+    text_en: "Successfully complete 5 Paleographic Loupe transcription challenges.",
+    xp: 230,
+    coins: 90,
+    initial: "🖋️",
+    difficulty: "hard",
+    category: "palaeography",
+    conditions: [{ type: "game_mode_played", target: "paleo", value: 5 }],
+  },
+  {
+    id: "eagle-eye",
+    title: "Orlí oko",
+    title_en: "Eagle Eye",
+    text: "Přepiš zvýrazněný latinský řádek pod lupou na naprostých 100 %.",
+    text_en: "Transcribe the highlighted manuscript line with 100% accuracy.",
+    xp: 240,
+    coins: 90,
+    initial: "🎯",
+    difficulty: "hard",
+    category: "palaeography",
+    conditions: [{ type: "transcription_accuracy", operator: ">=", value: 100 }],
+  },
+  {
+    id: "no-hint-streak",
+    title: "Bez nápovědy!",
+    title_en: "No Hints Needed",
+    text: "Vyhraj 3 výzvy v řadě čistě bez jediného použití nápovědy.",
+    text_en: "Win 3 challenges in a row without ever clicking a hint.",
+    xp: 130,
+    coins: 50,
+    initial: "🦅",
+    difficulty: "medium",
+    category: "palaeography",
+    conditions: [{ type: "stat_counter", target: "noHintStreak", value: 3 }],
+  },
+  {
+    id: "loupe-max",
+    title: "Až na vlákno pergamenu",
+    title_en: "Down to the Vellum Grain",
+    text: "Vyzkoušej maximální 10× přiblížení lupy na detail rukopisu.",
+    text_en: "Zoom the manuscript inspection loupe all the way to 10×.",
+    xp: 45,
+    coins: 15,
     initial: "🔎",
-    image_url: "/thumbs/colophons/67452.jpg",
     difficulty: "easy",
     category: "palaeography",
     conditions: [{ type: "loupe_zoom" }],
   },
   {
-    id: "night-owl",
-    title: "Noční písař",
-    title_en: "Midnight Scribe",
-    text: "Bádejte ve skriptoriu při svitu svíčky v nočních hodinách (mezi 22:00 a 4:00)",
-    text_en: "Study in the scriptorium by candlelight at night (between 10 PM and 4 AM)",
+    id: "practice-grinder",
+    title: "Nadšený dříč",
+    title_en: "Tireless Scholar",
+    text: "Odehraj a vyhraj alespoň 5 kol ve volném tréninku i po vyčerpání pokusů.",
+    text_en: "Win at least 5 Free Practice challenges to hone your eye.",
     xp: 100,
-    initial: "🌙",
-    image_url: "/thumbs/colophons/67722.jpg",
-    difficulty: "easy",
-    category: "secrets",
-    conditions: [{ type: "night_scribe" }],
+    coins: 35,
+    initial: "🏋️",
+    difficulty: "medium",
+    category: "palaeography",
+    conditions: [{ type: "stat_counter", target: "practiceWins", value: 5 }],
   },
   {
-    id: "first-gift",
-    title: "Štědrý tovaryš",
+    id: "scribes-signature",
+    title: "Podpis mistra",
+    title_en: "Master's Signet",
+    text: "Vyber si v detailu oblíbené karty osobní motto písaře pro svůj profil.",
+    text_en: "Pin any discovered colophon as your personal Scribe's Motto.",
+    xp: 45,
+    coins: 15,
+    initial: "🔏",
+    difficulty: "easy",
+    category: "palaeography",
+    conditions: [{ type: "has_motto" }],
+  },
+
+  // ==================== 4. CECH & PUTOVÁNÍ (COMMUNITY & MAP) ====================
+  {
+    id: "philanthropist",
+    title: "Štědrý druh",
     title_en: "Generous Fellow",
-    text: "Darujte či směňte kartu se svým kolegou ve skriptoriu",
-    text_en: "Gift or trade a colophon card with a colleague",
-    xp: 75,
+    text: "Daruj kartu jinému badateli nebo uskutečni svou první směnu v Cechu.",
+    text_en: "Gift a card or complete your first exchange in the Guild.",
+    xp: 55,
+    coins: 20,
     initial: "🤝",
-    image_url: "/thumbs/colophons/77535.jpg",
     difficulty: "easy",
     category: "community",
     conditions: [{ type: "gift_sent", value: 1 }],
-    requirement_type: "gift_sent",
-    requirement_value: 1,
-  },
-  {
-    id: "first-savings",
-    title: "První groše",
-    title_en: "First Groschen",
-    text: "Ušetřete alespoň 100 zlaťáků v písařské pokladnici",
-    text_en: "Save at least 100 gold coins in your treasury",
-    xp: 75,
-    initial: "🪙",
-    image_url: "/thumbs/colophons/77579.jpg",
-    difficulty: "easy",
-    category: "study",
-    conditions: [{ type: "player_coins", value: 100 }],
-  },
-  {
-    id: "apprentice-level",
-    title: "Krok k mistrovství",
-    title_en: "Step to Mastery",
-    text: "Dosáhněte 3. písařské úrovně (Level 3)",
-    text_en: "Reach scribal Level 3",
-    xp: 100,
-    initial: "🌟",
-    image_url: "/thumbs/illumination-rabbit.png",
-    difficulty: "easy",
-    category: "study",
-    conditions: [{ type: "player_level", value: 3 }],
-  },
-  {
-    id: "glossa-reader",
-    title: "Čtenář na okraji",
-    title_en: "Marginalia Reader",
-    text: "Prozkoumejte písařské marginálie a odemkněte alespoň 3 glosy",
-    text_en: "Explore scribal marginalia and unlock at least 3 glosses",
-    xp: 100,
-    initial: "📖",
-    image_url: "/thumbs/colophons/67744.jpg",
-    difficulty: "easy",
-    category: "secrets",
-    conditions: [{ type: "curio_unlocked", value: 3 }],
-  },
-
-  // 🔵 STŘEDNÍ (MEDIUM) – 13 výzev (200–250 XP) – vyžaduje reálné úsilí
-  {
-    id: "collector-25",
-    title: "Zkušený sběratel",
-    title_en: "Experienced Collector",
-    text: "Shromážděte alespoň 25 různých středověkých kodexů",
-    text_en: "Gather at least 25 unique medieval codices",
-    xp: 250,
-    initial: "📚",
-    image_url: "/thumbs/colophons/27231.jpg",
-    difficulty: "medium",
-    category: "collection",
-    conditions: [{ type: "collection_count", value: 25 }],
-  },
-  {
-    id: "streak-7",
-    title: "Týden ve skriptoriu",
-    title_en: "Week in the Scriptorium",
-    text: "Udržte 7 dní nepřetržitého každodenního bádání",
-    text_en: "Maintain a continuous 7-day daily study streak",
-    xp: 200,
-    initial: "🕯️",
-    image_url: "/thumbs/colophons/67722.jpg",
-    difficulty: "medium",
-    category: "study",
-    conditions: [{ type: "streak_days", value: 7 }],
-    requirement_type: "streak",
-    requirement_value: 7,
-  },
-  {
-    id: "rare-connoisseur",
-    title: "Klenotník pergamenu",
-    title_en: "Parchment Jeweler",
-    text: "Získejte do sbírky alespoň 3 vzácné (Rare či vyšší) kodexy",
-    text_en: "Acquire at least 3 Rare or higher codices into your collection",
-    xp: 250,
-    initial: "💎",
-    image_url: "/thumbs/colophons/75635.jpg",
-    difficulty: "medium",
-    category: "collection",
-    conditions: [{ type: "rarity_count", target: "RareOrHigher", value: 3 }],
-  },
-  {
-    id: "epic-discovery",
-    title: "Dotek mistra",
-    title_en: "Master's Touch",
-    text: "Získejte alespoň jednu Epickou (Epic) iluminovanou památku",
-    text_en: "Acquire at least one Epic illuminated relic",
-    xp: 250,
-    initial: "✨",
-    image_url: "/thumbs/illuminations/wenceslas-bathmaids.jpg",
-    difficulty: "medium",
-    category: "collection",
-    conditions: [{ type: "rarity_owned", target: "Epic", value: "Epic" }],
-  },
-  {
-    id: "prague-scholar",
-    title: "Pražský magistr",
-    title_en: "Prague Magister",
-    text: "Získejte alespoň 5 kodexů z pražských skriptorií (NK ČR, Karlov)",
-    text_en: "Collect at least 5 codices from Prague scriptoria",
-    xp: 250,
-    initial: "🏛️",
-    image_url: "/thumbs/colophons/67494.jpg",
-    difficulty: "medium",
-    category: "secrets",
-    conditions: [{ type: "scriptorium_place", target: "praha", value: 5 }],
-    requirement_type: "custom",
-    requirement_value: "praha",
-  },
-  {
-    id: "monastery-traveler",
-    title: "Poutník klášterů",
-    title_en: "Monastery Pilgrim",
-    text: "Vlastněte kodexy pocházející alespoň ze 3 různých měst či klášterů",
-    text_en: "Possess codices originating from at least 3 different towns or abbeys",
-    xp: 250,
-    initial: "🗺️",
-    image_url: "/thumbs/colophons/64398.jpg",
-    difficulty: "medium",
-    category: "collection",
-    conditions: [{ type: "custom", target: "multiple_places", value: 3 }],
-  },
-  {
-    id: "games-15",
-    title: "Zkušený luštitel",
-    title_en: "Seasoned Decipherer",
-    text: "Úspěšně absolvujte alespoň 15 písařských zkoušek a miniher",
-    text_en: "Successfully complete at least 15 scribal trials and minigames",
-    xp: 250,
-    initial: "📜",
-    image_url: "/thumbs/colophons/67711.jpg",
-    difficulty: "medium",
-    category: "palaeography",
-    conditions: [{ type: "games_played", value: 15 }],
-  },
-  {
-    id: "diligent-transcriber",
-    title: "Pečlivý kaligraf",
-    title_en: "Diligent Calligrapher",
-    text: "Úspěšně absolvujte alespoň 5 transkripčních přepisů v paleografickém režimu",
-    text_en: "Successfully complete at least 5 transcription challenges in palaeographical mode",
-    xp: 250,
-    initial: "✒️",
-    image_url: "/thumbs/colophons/77569.jpg",
-    difficulty: "medium",
-    category: "palaeography",
-    conditions: [{ type: "game_mode_played", target: "transcription", value: 5 }],
-  },
-  {
-    id: "script-connoisseur",
-    title: "Znalec duktu",
-    title_en: "Connoisseur of Duct",
-    text: "Správně rozpoznejte písma v 5 paleografických výzvách",
-    text_en: "Correctly recognize scripts in 5 paleographical challenges",
-    xp: 200,
-    initial: "🔤",
-    image_url: "/thumbs/colophons/67741.jpg",
-    difficulty: "medium",
-    category: "palaeography",
-    conditions: [{ type: "game_mode_played", target: "script", value: 5 }],
-  },
-  {
-    id: "level-8",
-    title: "Učený bakalář",
-    title_en: "Scholarly Bachelor",
-    text: "Dosáhněte 8. písařské úrovně a prokažte své znalosti",
-    text_en: "Reach scribal Level 8 and prove your knowledge",
-    xp: 250,
-    initial: "🎓",
-    image_url: "/thumbs/illuminations/sciapod-monopod.jpg",
-    difficulty: "medium",
-    category: "study",
-    conditions: [{ type: "player_level", value: 8 }],
-  },
-  {
-    id: "wealthy-scribe",
-    title: "Zámožný tovaryš",
-    title_en: "Prosperous Fellow",
-    text: "Nashromážděte alespoň 500 zlaťáků v písařské pokladnici",
-    text_en: "Accumulate at least 500 gold coins in your scribal treasury",
-    xp: 200,
-    initial: "💰",
-    image_url: "/thumbs/colophons/77579.jpg",
-    difficulty: "medium",
-    category: "study",
-    conditions: [{ type: "player_coins", value: 500 }],
-  },
-  {
-    id: "fifteen-packs",
-    title: "Patnáct pečetí",
-    title_en: "Fifteen Seals",
-    text: "Prolomte pečeť a otevřete alespoň 15 balíčků ve skriptoriu",
-    text_en: "Break the seals and open at least 15 packs in the scriptorium",
-    xp: 200,
-    initial: "📦",
-    image_url: "/thumbs/colophons/75396.jpg",
-    difficulty: "medium",
-    category: "study",
-    conditions: [{ type: "packs_opened", value: 15 }],
   },
   {
     id: "benefactor",
-    title: "Mecenáš skriptoria",
-    title_en: "Scriptorium Benefactor",
-    text: "Darujte či vyměňte alespoň 5 duplicitních karet s kolegy",
-    text_en: "Gift or trade at least 5 duplicate cards with colleagues",
-    xp: 250,
+    title: "Velký mecenáš cechu",
+    title_en: "Grand Guild Patron",
+    text: "Uskutečni alespoň 5 darů nebo přijatých směn s ostatními písaři.",
+    text_en: "Complete at least 5 card gifts or trades with fellow players.",
+    xp: 220,
+    coins: 85,
     initial: "🎁",
-    image_url: "/thumbs/colophons/77535.jpg",
-    difficulty: "medium",
+    difficulty: "hard",
     category: "community",
     conditions: [{ type: "gift_sent", value: 5 }],
   },
-
-  // 🟣 TĚŽKÁ (HARD) – 14 výzev (450–600 XP) – vyžaduje vysokou vytrvalost a zručnost
   {
-    id: "bibliophile-50",
-    title: "Knihovník Klementina",
-    title_en: "Clementinum Librarian",
-    text: "Vlastněte alespoň 80 různých kodexů a historických pergamenů ve své knihovně",
-    text_en: "Possess at least 80 unique codices and historical parchments in your library",
-    xp: 500,
-    initial: "K",
-    image_url: "/thumbs/colophons/67500.jpg",
-    difficulty: "hard",
-    category: "collection",
-    conditions: [{ type: "collection_count", value: 80 }],
+    id: "antiquarian-seller",
+    title: "Antikvář skriptoria",
+    title_en: "Antiquarian Merchant",
+    text: "Prodej alespoň 10 přebytečných duplikátů za cechovní zlaťáky.",
+    text_en: "Sell at least 10 spare duplicate copies for gold coins.",
+    xp: 110,
+    coins: 40,
+    initial: "⚖️",
+    difficulty: "medium",
+    category: "community",
+    conditions: [{ type: "stat_counter", target: "duplicatesSold", value: 10 }],
   },
   {
-    id: "golden-fund",
-    title: "Zlatý fond",
-    title_en: "Golden Fund",
-    text: "Vlastněte alespoň 8 Epických či Legendárních kodexů současně",
-    text_en: "Possess at least 8 Epic or Legendary codices simultaneously",
-    xp: 500,
+    id: "coin-treasury",
+    title: "Cechovní pokladník",
+    title_en: "Guild Treasurer",
+    text: "Nahromaď ve své truhlici zůstatek alespoň 500 zlaťáků.",
+    text_en: "Hold a balance of at least 500 gold coins in your treasury.",
+    xp: 125,
+    coins: 45,
+    initial: "💰",
+    difficulty: "medium",
+    category: "community",
+    conditions: [{ type: "player_coins", operator: ">=", value: 500 }],
+  },
+  {
+    id: "bohemian-traveller",
+    title: "Poutník mezi kláštery",
+    title_en: "Abbey Pilgrim",
+    text: "Shromáždi rukopisy ze 4 různých doložených míst vzniku.",
+    text_en: "Collect manuscripts originating from 4 distinct known scriptoria.",
+    xp: 115,
+    coins: 45,
+    initial: "🧭",
+    difficulty: "medium",
+    category: "community",
+    conditions: [{ type: "multiple_places", value: 4 }],
+  },
+  {
+    id: "pan-european-scholar",
+    title: "Znalec evropské mapy",
+    title_en: "European Cartographer",
+    text: "Získej do sbírky kolofony z nejméně 10 odlišných míst původu.",
+    text_en: "Collect colophons from at least 10 distinct historical origins.",
+    xp: 480,
+    coins: 185,
+    initial: "🗺️",
+    difficulty: "impossible",
+    category: "community",
+    conditions: [{ type: "multiple_places", value: 10 }],
+  },
+  {
+    id: "prague-chapter",
+    title: "Pražský bakalář",
+    title_en: "Prague Bachelor",
+    text: "Vlastni alespoň 5 rukopisů spojených s Prahou a pražskými sbírkami.",
+    text_en: "Own at least 5 manuscripts linked to Prague scriptoria or collections.",
+    xp: 115,
+    coins: 40,
     initial: "👑",
-    image_url: "/thumbs/illuminations/bohemian-lion.jpg",
-    difficulty: "hard",
-    category: "collection",
-    conditions: [{ type: "rarity_count", target: "EpicOrHigher", value: 8 }],
+    difficulty: "medium",
+    category: "community",
+    conditions: [{ type: "scriptorium_place", target: "praha", value: 5 }],
   },
   {
-    id: "gilded-mystery",
-    title: "Zlacené tajemství",
-    title_en: "Gilded Mystery",
-    text: "Najděte a vlastněte alespoň 2 monumentální Unikátní (Unique) kolofony",
-    text_en: "Discover and possess at least 2 monumental Unique colophons",
-    xp: 550,
-    initial: "G",
-    image_url: "/thumbs/illuminations/luttrell-grotesque.png",
+    id: "italian-grand-tour",
+    title: "Cesta do Itálie",
+    title_en: "Italian Grand Tour",
+    text: "Získej 2 kolofony, které vznikly v italských univerzitních či městských dílnách.",
+    text_en: "Obtain 2 colophons copied in Italian workshops or universities.",
+    xp: 230,
+    coins: 85,
+    initial: "🍷",
     difficulty: "hard",
-    category: "collection",
-    conditions: [{ type: "rarity_count", target: "Unique", value: 2 }],
+    category: "community",
+    conditions: [{ type: "thematic_set", target: "italy", value: 2 }],
   },
   {
-    id: "streak-30",
-    title: "Měsíční vigilance",
-    title_en: "Monthly Vigil",
-    text: "Udržte 30 dní nepřetržitého každodenního bádání ve skriptoriu bez jediného vynechání",
-    text_en: "Maintain a continuous 30-day daily study streak in the scriptorium without a break",
-    xp: 500,
-    initial: "🕯️",
-    image_url: "/thumbs/illuminations/astrolabe-spheres.jpg",
+    id: "time-traveller",
+    title: "Napříč staletími",
+    title_en: "Across the Centuries",
+    text: "Měj ve sbírce rukopisy pocházející alespoň ze 3 různých staletí.",
+    text_en: "Collect manuscripts spanning at least 3 distinct centuries.",
+    xp: 225,
+    coins: 85,
+    initial: "🕰️",
     difficulty: "hard",
-    category: "study",
-    conditions: [{ type: "streak_days", value: 30 }],
+    category: "community",
+    conditions: [{ type: "century_span", value: 3 }],
   },
-  {
-    id: "master-palaeographer",
-    title: "Písařský mistr",
-    title_en: "Master Palaeographer",
-    text: "Úspěšně absolvujte alespoň 60 písařských zkoušek a miniher napříč disciplínami",
-    text_en: "Successfully complete at least 60 scribal trials and minigames across all disciplines",
-    xp: 500,
-    initial: "D",
-    image_url: "/thumbs/illuminations/eadwine-scribe.jpg",
-    difficulty: "hard",
-    category: "palaeography",
-    conditions: [{ type: "games_played", value: 60 }],
-  },
+
+  // ==================== 5. TAJEMSTVÍ & ŘEMESLO (SECRETS & CRAFT) ====================
   {
     id: "cipher-breaker",
-    title: "Vrchní šifrant",
-    title_en: "Master Cryptographer",
-    text: "Najděte a vlastněte alespoň 5 kolofonů se středověkou šifrou či kryptogramem",
-    text_en: "Discover and own at least 5 colophons with a medieval cipher or cryptogram",
-    xp: 450,
-    initial: "X",
-    image_url: "/thumbs/colophons/67491.jpg",
-    difficulty: "hard",
+    title: "Kryptograf skriptoria",
+    title_en: "Scriptorium Cryptographer",
+    text: "Získej alespoň 2 kolofony využívající středověkou šifru či slovní hříčku.",
+    text_en: "Collect at least 2 colophons containing a medieval cipher or wordplay.",
+    xp: 130,
+    coins: 50,
+    initial: "🗝️",
+    difficulty: "medium",
     category: "secrets",
-    conditions: [{ type: "custom", target: "cipher", value: 5 }],
+    conditions: [{ type: "cipher", value: 2 }],
   },
   {
-    id: "guild-master",
-    title: "Mistr cechu písařů",
-    title_en: "Guild Master Scribe",
-    text: "Dosáhněte 20. písařské úrovně (Level 20) a prokažte své mistrovství",
-    text_en: "Reach scribal Level 20 and prove your master craftsmanship",
-    xp: 550,
-    initial: "🏅",
-    image_url: "/thumbs/colophons/79938.jpg",
-    difficulty: "hard",
-    category: "study",
-    conditions: [{ type: "player_level", value: 20 }],
-  },
-  {
-    id: "monastery-treasury",
-    title: "Klášterní pokladnice",
-    title_en: "Monastery Treasury",
-    text: "Shromážděte alespoň 2 500 zlaťáků v pokladnici skriptoria",
-    text_en: "Accumulate at least 2,500 gold coins in the scriptorium treasury",
-    xp: 500,
-    initial: "🏦",
-    image_url: "/thumbs/colophons/77579.jpg",
-    difficulty: "hard",
-    category: "study",
-    conditions: [{ type: "player_coins", value: 2500 }],
-  },
-  {
-    id: "forty-packs",
-    title: "Sedmdesát pět pečetí",
-    title_en: "Seventy-Five Seals",
-    text: "Prolomte pečeť a otevřete alespoň 75 balíčků ve skriptoriu",
-    text_en: "Break the seals and open at least 75 packs in the scriptorium",
-    xp: 500,
-    initial: "🗃️",
-    image_url: "/thumbs/colophons/80012.jpg",
-    difficulty: "hard",
-    category: "study",
-    conditions: [{ type: "packs_opened", value: 75 }],
-  },
-  {
-    id: "vyssi-brod-monk",
-    title: "Vyšebrodský archivář",
-    title_en: "Vyšší Brod Archivist",
-    text: "Vlastněte alespoň 4 kodexy z cisterciáckého kláštera Vyšší Brod",
-    text_en: "Own at least 4 codices from the Cistercian monastery of Vyšší Brod",
-    xp: 450,
-    initial: "V",
-    image_url: "/thumbs/colophons/64398.jpg",
-    difficulty: "hard",
-    category: "secrets",
-    conditions: [{ type: "scriptorium_place", target: "vyssi-brod", value: 4 }],
-  },
-  {
-    id: "perfect-hand",
-    title: "Nezachvějná ruka",
-    title_en: "Unwavering Hand",
-    text: "Dosáhněte dokonalé přesnosti (100 % shoda) v paleografické transkripci",
-    text_en: "Achieve flawless accuracy (100% match) in paleographical transcription",
-    xp: 500,
-    initial: "🎯",
-    image_url: "/thumbs/colophons/26879.jpg",
-    difficulty: "hard",
-    category: "palaeography",
-    conditions: [{ type: "transcription_accuracy", value: 100 }],
-  },
-  {
-    id: "titivillus-slayer",
-    title: "Krotitel Titivilla",
-    title_en: "Tamer of Titivillus",
-    text: "Přelstěte písařského démona: zvládněte alespoň 12 transkripčních přepisů v paleografickém režimu s přesností 90 % a vyšší bez chyb!",
-    text_en: "Outsmart the scribal demon: complete at least 12 transcription challenges with 90%+ accuracy without blunders!",
-    xp: 500,
-    initial: "😈",
-    image_url: "/thumbs/illuminations/titivillus.png",
-    difficulty: "hard",
-    category: "palaeography",
-    conditions: [
-      { type: "transcription_accuracy", value: 90 },
-      { type: "game_mode_played", target: "transcription", value: 12 },
-    ],
-  },
-  {
-    id: "bathmaid-patron",
-    title: "Dvorské lázně Václava IV.",
-    title_en: "Court Bath of Wenceslas IV",
-    text: "Získejte přízeň královského dvora: vlastněte alespoň 8 pražských rukopisů a otevřete alespoň 2 Královské balíčky.",
-    text_en: "Win the favor of the royal court: possess at least 8 Prague codices and open at least 2 Royal packs.",
-    xp: 500,
-    initial: "👑",
-    image_url: "/thumbs/illuminations/wenceslas-bathmaids.jpg",
-    difficulty: "hard",
-    category: "collection",
-    conditions: [
-      { type: "scriptorium_place", target: "praha", value: 8 },
-      { type: "pack_quality_opened", target: "masterwork", value: 2 },
-    ],
-  },
-  {
-    id: "master-illuminator",
-    title: "Mistr iluminované mozaiky",
-    title_en: "Master of Illuminated Mosaics",
-    text: "Dokažte svou každodenní vytrvalost: dokončete a uložte do své galerie alespoň 2 kompletní 16dílná mistrovská díla (32 dní bádání).",
-    text_en: "Prove your daily dedication: complete and store at least 2 full 16-piece illumination masterpieces in your gallery (32 days).",
-    xp: 600,
-    initial: "🦁",
-    image_url: "/thumbs/illuminations/bohemian-lion.jpg",
-    difficulty: "hard",
-    category: "study",
-    conditions: [
-      { type: "gallery_count", value: 2 },
-    ],
-  },
-
-  // 🔴 NEMOŽNÁ (IMPOSSIBLE) – 8 výzev (1500–2500 XP) – skutečně monumentální písařské mety na týdny až měsíce
-  {
-    id: "hundred-days-streak",
-    title: "Sto dní u pultu",
-    title_en: "Hundred Days at the Desk",
-    text: "Předveďte nadlidskou vytrvalost: udržte 100 dní nepřetržitého každodenního bádání ve skriptoriu bez jediného přerušení!",
-    text_en: "Demonstrate superhuman endurance: maintain a continuous 100-day daily streak in the scriptorium without a single break!",
-    xp: 1800,
-    initial: "🔥",
-    image_url: "/thumbs/illuminations/astrolabe-spheres.jpg",
-    difficulty: "impossible",
-    category: "study",
-    conditions: [{ type: "streak_days", value: 100 }],
-  },
-  {
-    id: "legend-of-scriptoria",
-    title: "Legenda skriptorií",
-    title_en: "Legend of Scriptoria",
-    text: "Dosáhněte naprostého věhlasu: shromážděte alespoň 140 unikátních kodexů ve své knihovně a vlastněte alespoň 10 Legendárních či Unikátních památek.",
-    text_en: "Attain supreme renown: gather at least 140 unique codices in your library and possess at least 10 Legendary or Unique relics.",
-    xp: 2000,
-    initial: "👑",
-    image_url: "/thumbs/illuminations/bohemian-lion.jpg",
-    difficulty: "impossible",
-    category: "collection",
-    conditions: [
-      { type: "collection_count", value: 140 },
-      { type: "rarity_count", target: "LegendaryOrUnique", value: 10 },
-    ],
-  },
-  {
-    id: "royal-palaeographer",
-    title: "Královský paleograf",
-    title_en: "Royal Palaeographer",
-    text: "Završte celoživotní učené dílo: úspěšně vyřešte alespoň 200 písařských zkoušek a miniher napříč všemi disciplínami.",
-    text_en: "Complete a scholarly lifetime: successfully solve at least 200 scribal trials and minigames across all disciplines.",
-    xp: 1600,
-    initial: "🏛️",
-    image_url: "/thumbs/colophons/80013.jpg",
-    difficulty: "impossible",
-    category: "palaeography",
-    conditions: [{ type: "games_played", value: 200 }],
-  },
-  {
-    id: "grandmaster-scribe",
-    title: "Kronikář věků",
-    title_en: "Chronicler of Ages",
-    text: "Dosáhněte 35. písařské úrovně (Level 35) a shromážděte více než 10 000 zkušeností (XP).",
-    text_en: "Reach scribal Level 35 and accumulate over 10,000 experience points (XP).",
-    xp: 1600,
-    initial: "📜",
-    image_url: "/thumbs/illuminations/codex-gigas-devil.jpg",
-    difficulty: "impossible",
-    category: "study",
-    conditions: [
-      { type: "player_level", value: 35 },
-      { type: "player_xp", value: 10000 },
-    ],
-  },
-  {
-    id: "abbots-treasury",
-    title: "Opatský pokladník",
-    title_en: "Abbot's Treasurer",
-    text: "Naplňte pokladnici kláštera jako skutečný opat: shromážděte alespoň 5 000 zlaťáků a otevřete alespoň 150 balíčků ve skriptoriu.",
-    text_en: "Fill the abbey treasury: accumulate at least 5,000 gold coins and open at least 150 packs in the scriptorium.",
-    xp: 1500,
-    initial: "💰",
-    image_url: "/thumbs/colophons/77579.jpg",
-    difficulty: "impossible",
-    category: "study",
-    conditions: [
-      { type: "player_coins", value: 5000 },
-      { type: "packs_opened", value: 150 },
-    ],
-  },
-  {
-    id: "mosaic-grandmaster",
-    title: "Velmistr iluminací",
-    title_en: "Grandmaster Illuminator",
-    text: "Dovršte velkolepý cyklus iluminací: složte alespoň 4 kompletní 16dílná díla (64 dní bez zaváhání) a dosáhněte 25. písařské úrovně.",
-    text_en: "Complete the grand cycle: finish and store at least 4 full 16-piece illumination masterpieces in your gallery (64 days) and reach Level 25.",
-    xp: 1600,
+    id: "initial-master",
+    title: "Oko pro rubriku a iniciálu",
+    title_en: "Eye for Rubric & Initial",
+    text: "Objev 3 kolofony se zdobenou iniciálou, barevnou rubrikací či grafickým prvkem.",
+    text_en: "Collect 3 colophons adorned with initials, rubrication, or graphic motifs.",
+    xp: 55,
+    coins: 20,
     initial: "🎨",
-    image_url: "/thumbs/illuminations/wenceslas-initial.jpg",
-    difficulty: "impossible",
-    category: "study",
-    conditions: [
-      { type: "gallery_count", value: 4 },
-      { type: "player_level", value: 25 },
-    ],
+    difficulty: "easy",
+    category: "secrets",
+    conditions: [{ type: "initial", value: 3 }],
   },
   {
-    id: "pilgrim-of-christendom",
-    title: "Poutník křesťanstva",
-    title_en: "Pilgrim of Christendom",
-    text: "Procestujte středověkou Evropu: vlastněte autentické kodexy alespoň z 15 různých měst, klášterů či archivů.",
-    text_en: "Travel across medieval Europe: collect authentic codices from at least 15 different cities, monasteries, or archives.",
-    xp: 1500,
-    initial: "🗺️",
-    image_url: "/thumbs/colophons/64398.jpg",
-    difficulty: "impossible",
-    category: "collection",
-    conditions: [{ type: "multiple_places", value: 15 }],
+    id: "verse-lover",
+    title: "Písařův veršotepec",
+    title_en: "Collector of Scribal Verse",
+    text: "Získej alespoň jeden veršovaný či rýmovaný kolofon.",
+    text_en: "Obtain at least one rhymed or metrical Latin colophon.",
+    xp: 55,
+    coins: 20,
+    initial: "✒️",
+    difficulty: "easy",
+    category: "secrets",
+    conditions: [{ type: "verse", value: 1 }],
   },
   {
-    id: "half-year-vigil",
-    title: "Půl roku u pultu",
-    title_en: "Half-Year at the Desk",
-    text: "Vstupte do legend skriptorií: udržte neuvěřitelných 180 dní nepřetržitého každodenního bádání ve hře.",
-    text_en: "Enter the legends of scriptoria: maintain an astonishing 180-day continuous daily study streak in the game.",
-    xp: 2500,
-    initial: "⚔️",
-    image_url: "/thumbs/illuminations/astrolabe-spheres.jpg",
-    difficulty: "impossible",
-    category: "study",
-    conditions: [{ type: "streak_days", value: 180 }],
+    id: "night-owl",
+    title: "Noční sova při svíčce",
+    title_en: "Candlelit Night Owl",
+    text: "Navštiv skriptorium a přidej postup hluboko v noci (22:00 – 04:00).",
+    text_en: "Study manuscripts by candlelight late at night (22:00 – 04:00).",
+    xp: 60,
+    coins: 25,
+    initial: "🌙",
+    difficulty: "easy",
+    category: "secrets",
+    secret: true,
+    conditions: [{ type: "night_scribe" }],
+  },
+  {
+    id: "morning-matins",
+    title: "Ranní matutinum",
+    title_en: "Dawn Matins Scholar",
+    text: "Rozpečeť balíček nebo splň výzvu za svítání mezi 05:00 a 08:00.",
+    text_en: "Unseal a bundle or solve a challenge at dawn between 05:00 and 08:00.",
+    xp: 60,
+    coins: 25,
+    initial: "🌅",
+    difficulty: "easy",
+    category: "secrets",
+    secret: true,
+    conditions: [{ type: "stat_counter", target: "morningScribe", value: 1 }],
+  },
+  {
+    id: "candle-saved",
+    title: "Zachráněná svíčka",
+    title_en: "Flame Spared from the Wind",
+    text: "Ochrana série ti poprvé zachránila denní sérii po vynechaném dni.",
+    text_en: "Had your Streak Shield save an unbroken streak after missing a day.",
+    xp: 120,
+    coins: 50,
+    initial: "🛡️",
+    difficulty: "medium",
+    category: "secrets",
+    secret: true,
+    conditions: [{ type: "stat_counter", target: "shieldsTriggered", value: 1 }],
   },
 
-  // 🌟 ORIGINÁLNÍ STŘEDOVĚKÉ POCTY (BESTIÁŘ)
+  // ==================== 6. KURIOZITY & ŠPRÝMY (HUMOR & QUIRKS) ====================
   {
-    id: "snail-conqueror",
-    title: "Krotitel bojového hlemýždě",
-    title_en: "Snail Conqueror",
-    text: "Postavte se nejobávanějšímu stvoření středověkých marginálií: dosáhněte 8. úrovně a shromážděte alespoň 20 kodexů ve své sbírce.",
-    text_en: "Face the most feared beast of medieval margins: reach Level 8 and gather at least 20 codices in your library.",
-    xp: 250,
-    initial: "🐌",
-    image_url: "/thumbs/illuminations/knight-vs-snail.jpg",
+    id: "thirsty-scribe",
+    title: "Žíznivý písař",
+    title_en: "Give the Scribe a Drink!",
+    text: "Da scriptori bibere! Nasbírej 2 kolofony, kde si písař říká o víno, pivo či občerstvení.",
+    text_en: "Da scriptori bibere! Collect 2 colophons where a scribe begs for wine or ale.",
+    xp: 115,
+    coins: 45,
+    initial: "🍺",
     difficulty: "medium",
-    category: "secrets",
-    conditions: [
-      { type: "player_level", value: 8 },
-      { type: "collection_count", value: 20 },
-    ],
+    category: "humor",
+    conditions: [{ type: "thematic_set", target: "wine", value: 2 }],
   },
   {
-    id: "mundus-inversus",
-    title: "Svět naruby",
-    title_en: "Mundus Inversus",
-    text: "Pronikněte do světa, kde králíci loví lovce: odemkněte alespoň 5 písařských kuriozit či glos a vlastněte vzácný (Rare či vyšší) kodex.",
-    text_en: "Step into the realm where rabbits hunt the hounds: unlock at least 5 scribal curios or glosses and possess a Rare or higher codex.",
-    xp: 300,
-    initial: "🐇",
-    image_url: "/thumbs/illuminations/killer-rabbit.jpg",
+    id: "cursed-librarian",
+    title: "Klub zakletých knihovníků",
+    title_en: "Book-Thieves Beware",
+    text: "Získej 2 kolofony s ostrou kletbou nebo výhrůžkou šibenicí pro zloděje knih.",
+    text_en: "Collect 2 colophons threatening book thieves with curses or the gallows.",
+    xp: 115,
+    coins: 45,
+    initial: "💀",
     difficulty: "medium",
-    category: "secrets",
-    conditions: [
-      { type: "curio_unlocked", value: 5 },
-      { type: "rarity_owned", target: "Rare", value: "Rare" },
-    ],
+    category: "humor",
+    conditions: [{ type: "thematic_set", target: "curse", value: 2 }],
+  },
+  {
+    id: "medieval-tinder",
+    title: "Středověké dvoření",
+    title_en: "Medieval Courtship",
+    text: "Nasbírej 3 kolofony, v nichž písař vzpomíná na lásku, polibek či krásnou dívku.",
+    text_en: "Gather 3 colophons where scribes wish for love, a kiss, or a fair maiden.",
+    xp: 120,
+    coins: 45,
+    initial: "💘",
+    difficulty: "medium",
+    category: "humor",
+    conditions: [{ type: "thematic_set", target: "love", value: 3 }],
+  },
+  {
+    id: "burnout-1400",
+    title: "Syndrom vyhoření A.D. 1400",
+    title_en: "Burnout Syndrome, A.D. 1400",
+    text: "Nasbírej 4 kolofony plné povzdechů na bolavé prsty, zrak, zimu či chuť se vším seknout.",
+    text_en: "Collect 4 colophons lamenting aching hands, dim eyes, cold, or wanting to quit.",
+    xp: 110,
+    coins: 40,
+    initial: "😩",
+    difficulty: "medium",
+    category: "humor",
+    conditions: [{ type: "thematic_set", target: "burnout", value: 4 }],
+  },
+  {
+    id: "hamster-of-parchment",
+    title: "Sysel pergamenu",
+    title_en: "Hoarder of Parchment",
+    text: "Získej neuvěřitelných 5 kopií jediného stejného kolofonu (ať už k prodeji, či do sbírky).",
+    text_en: "Accumulate 5 copies of a single colophon card in your stash.",
+    xp: 210,
+    coins: 80,
+    initial: "🐹",
+    difficulty: "hard",
+    category: "humor",
+    conditions: [{ type: "max_duplicates", value: 5 }],
+  },
+  {
+    id: "all-dups-pack",
+    title: "Zase ta samá?!",
+    title_en: "Wait, All Duplicates?!",
+    text: "Otevři celý balíček, ve kterém jsi už všechny tři vytažené karty dříve vlastnil.",
+    text_en: "Unseal a bundle in which all 3 revealed cards were duplicates you already owned.",
+    xp: 60,
+    coins: 30,
+    initial: "🃏",
+    difficulty: "easy",
+    category: "humor",
+    secret: true,
+    conditions: [{ type: "stat_counter", target: "allDupPacks", value: 1 }],
+  },
+  {
+    id: "pluetarm-broke",
+    title: "Pluetarm in der taschen",
+    title_en: "Empty Purse Blues",
+    text: "Utrať zlaťáky u Stacionáře tak poctivě, že ti zbude v měšci méně než 10 mincí.",
+    text_en: "Spend coins at the Stationer until your purse drops below 10 coins.",
+    xp: 60,
+    coins: 25,
+    initial: "💸",
+    difficulty: "easy",
+    category: "humor",
+    secret: true,
+    conditions: [{ type: "stat_counter", target: "wentBrokeAtStationer", value: 1 }],
+  },
+  {
+    id: "hint-still-wrong",
+    title: "Ani nápověda nepomohla",
+    title_en: "Even the Hint Couldn't Save Me",
+    text: "Spleť si odpověď nebo neuspěj ve výzvě i přesto, že jsi odkryl nápovědu.",
+    text_en: "Miss a challenge even after revealing the scribe's hint.",
+    xp: 50,
+    coins: 20,
+    initial: "🙈",
+    difficulty: "easy",
+    category: "humor",
+    secret: true,
+    conditions: [{ type: "stat_counter", target: "hintWrongCount", value: 1 }],
+  },
+  {
+    id: "onion-remembered",
+    title: "Pomni na cibuli!",
+    title_en: "Remember the Onion!",
+    text: "Najdi legendární žertovnou kartu o cibuli (#63413), velikonočním mazanci (#26811), nebo Křížovi z Telče (#76838).",
+    text_en: "Discover the witty colophon on onions (#63413), Easter mazanec (#26811), or Crux of Telcz (#76838).",
+    xp: 130,
+    coins: 50,
+    initial: "🧅",
+    difficulty: "medium",
+    category: "humor",
+    secret: true,
+    conditions: [{ type: "thematic_set", target: "onion", value: 1 }],
   },
 ];
 
-export const TROPHIES_STORAGE_KEY = "quilldrop-trophies-v3";
-export const TROPHY_CATEGORIES_STORAGE_KEY = "quilldrop-trophy-categories";
+export const TROPHIES_STORAGE_KEY = "quilldrop-trophies-v4";
+export const TROPHY_CATEGORIES_STORAGE_KEY = "quilldrop-trophy-categories-v4";
 
 // Správa kategorií
 export function getStoredTrophyCategories(): TrophyCategoryItem[] {
@@ -1314,7 +1507,15 @@ export function getStoredTrophyCategories(): TrophyCategoryItem[] {
     if (!raw) return DEFAULT_TROPHY_CATEGORIES;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_TROPHY_CATEGORIES;
-    return parsed;
+    const byId = new Map(DEFAULT_TROPHY_CATEGORIES.map((d) => [d.id, d]));
+    const merged = parsed.map((c: TrophyCategoryItem) => {
+      const def = byId.get(c.id);
+      return def ? { ...def, ...c, image_url: def.image_url || c.image_url } : c;
+    });
+    for (const def of DEFAULT_TROPHY_CATEGORIES) {
+      if (!merged.some((m: TrophyCategoryItem) => m.id === def.id)) merged.push(def);
+    }
+    return merged;
   } catch (err) {
     console.warn("Failed to load trophy categories from localStorage", err);
     return DEFAULT_TROPHY_CATEGORIES;
@@ -1330,7 +1531,7 @@ export function saveStoredTrophyCategories(categories: TrophyCategoryItem[]): vo
   }
 }
 
-// Správa výzev
+// Správa výzev (sloučení případných admin úprav se všemi výchozími úspěchy)
 export function getStoredTrophies(): TrophyItem[] {
   if (typeof window === "undefined") return DEFAULT_TROPHIES;
   try {
@@ -1339,25 +1540,29 @@ export function getStoredTrophies(): TrophyItem[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_TROPHIES;
 
-    // Zachovat existující upravené trofeje, ale doplnit nové výchozí trofeje, které uživatel ještě nemá
-    const existingIds = new Set(parsed.map((item: any) => item.id));
+    const existingIds = new Set(parsed.map((item: TrophyItem) => item.id));
     const missingDefaults = DEFAULT_TROPHIES.filter((d) => !existingIds.has(d.id));
     const combined = [...parsed, ...missingDefaults];
 
-    return combined.map((item: any) => {
+    return combined.map((item: TrophyItem) => {
       const def = DEFAULT_TROPHIES.find((d) => d.id === item.id);
       return {
         id: item.id || def?.id || `trophy-${Date.now()}`,
-        title: def?.title || item.title || "Nová výzva",
-        title_en: def?.title_en || item.title_en || "New Challenge",
+        title: def?.title || item.title || "Nový úspěch",
+        title_en: def?.title_en || item.title_en || "New Achievement",
         text: def?.text || item.text || "",
         text_en: def?.text_en || item.text_en || "",
-        xp: typeof def?.xp === "number" ? def.xp : (item.xp || 100),
+        xp: typeof def?.xp === "number" ? def.xp : (item.xp || 50),
+        coins: typeof def?.coins === "number" ? def.coins : (item.coins || 0),
         initial: def?.initial || item.initial || "🏆",
         image_url: def?.image_url || item.image_url,
         difficulty: def?.difficulty || item.difficulty || "medium",
         category: def?.category || item.category || "collection",
-        conditions: def?.conditions || item.conditions || (item.requirement_type ? [{ type: item.requirement_type, value: item.requirement_value }] : []),
+        secret: def?.secret ?? item.secret ?? false,
+        conditions:
+          def?.conditions ||
+          item.conditions ||
+          (item.requirement_type ? [{ type: item.requirement_type as TrophyConditionType, value: item.requirement_value }] : []),
         requirement_type: def?.requirement_type || item.requirement_type || "custom",
         requirement_value: def?.requirement_value ?? item.requirement_value,
       };
@@ -1377,227 +1582,440 @@ export function saveStoredTrophies(trophies: TrophyItem[]): void {
   }
 }
 
-/**
- * Vyhodnocení jedné podmínky výzvy
- */
-export function evaluateCondition(
-  cond: TrophyCondition,
-  state: any,
-  cards: any[],
-  extraContext?: {
-    accuracy?: number;
-    gameMode?: string;
-    packQuality?: string;
-    loupeMaxUsed?: boolean;
-    nowHour?: number;
-  }
-): boolean {
-  if (!cond || !cond.type) return false;
-  const numVal = Number(cond.value || 0);
+// ---------------- POMOCNÉ FUNKCE PRO VYHODNOCENÍ ----------------
 
-  function compareValues(actual: number, target: number, operator?: string): boolean {
-    if (operator === "==") return actual === target;
-    return actual >= target; // default ">="
+export interface TrophyEvalCard {
+  id: string | number;
+  uuid?: string;
+  status?: string;
+  title?: string;
+  title_cs?: string;
+  title_en?: string;
+  quote?: string;
+  translation?: string;
+  translation_cs?: string;
+  translation_en?: string;
+  place?: string;
+  scribe?: string;
+  manuscript?: string;
+  rarity?: string;
+  year?: number | string;
+  features?: readonly string[];
+  rarityReason?: string;
+  rarityReason_cs?: string;
+  rarityReason_en?: string;
+  visualNote?: string;
+}
+
+export interface TrophyEvalState {
+  collection?: Record<string | number, number>;
+  packsOpened?: number;
+  xp?: number;
+  coins?: number;
+  level?: number;
+  streak?: number;
+  puzzle?: number;
+  bonusPacks?: readonly string[];
+  gamesPlayed?: number;
+  curiosUnlocked?: readonly string[];
+  gallery?: readonly string[];
+  trophies?: readonly string[];
+  mottoCardId?: string | number | null;
+  loupeMaxUsed?: boolean;
+  stats?: Record<string, number | boolean | undefined>;
+}
+
+export interface TrophyEvalContext {
+  accuracy?: number;
+  gameMode?: string;
+  packQuality?: string;
+  loupeMaxUsed?: boolean;
+  nowHour?: number;
+  [key: string]: unknown;
+}
+
+function resolveCardOwnedCount(state: TrophyEvalState | null | undefined, c: TrophyEvalCard): number {
+  const col = state?.collection || {};
+  const byId = col[c.id];
+  if (byId !== undefined) return Number(byId) || 0;
+  if (c.uuid !== undefined && col[c.uuid] !== undefined) return Number(col[c.uuid]) || 0;
+  return 0;
+}
+
+function getUniqueCatalogCards(
+  state: TrophyEvalState | null | undefined,
+  cards: readonly TrophyEvalCard[]
+): TrophyEvalCard[] {
+  if (!Array.isArray(cards) || cards.length === 0) return [];
+  const seen = new Set<string>();
+  const out: TrophyEvalCard[] = [];
+  for (const c of cards) {
+    const owned = resolveCardOwnedCount(state, c) > 0;
+    if (c.status && c.status !== "published" && !owned) continue;
+    const k = String(c.id);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(c);
   }
+  return out;
+}
+
+function cardTextBlob(c: TrophyEvalCard): string {
+  return [
+    c.title,
+    c.title_cs,
+    c.title_en,
+    c.quote,
+    c.translation,
+    c.translation_cs,
+    c.translation_en,
+    c.place,
+    c.scribe,
+    c.manuscript,
+    c.rarityReason,
+    c.rarityReason_cs,
+    c.rarityReason_en,
+    c.visualNote,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function matchesThematicMotif(c: TrophyEvalCard, motif: string): boolean {
+  const blob = cardTextBlob(c);
+  switch (motif.toLowerCase()) {
+    case "wine":
+      return /vinum|víno|vín|pivo|cervis|cerevis|potus|bib|žízn|žíz|pít|pohár|korbel|medovin|pití/i.test(blob);
+    case "curse":
+      return /furet|furat|raptor|ukrad|krade|zloděj|kletb|prokl|šibenic|tři dřeva|tribus lignis|anathema|patibul|suspend/i.test(blob);
+    case "love":
+      return /puell|dívk|dívč|děvč|polib|oscul|lásk|miluj|milá|paní|krásn/i.test(blob);
+    case "burnout":
+      return /bolí|bolest|únav|vysíl|oči|zakal|přestat|dost|prst|doleo|lass|tedi|taedi|ocul|manus|calam|chlad|zim|frig/i.test(blob);
+    case "czech":
+      return /[ěščřžýáíéůúďťň]/i.test(c.quote || "") || /staročes|český přepis|česká formul/i.test(blob);
+    case "italy":
+      return /bologn|padov|padua|rome|řím|roma|venice|benátk|florenc|milán|milan|napoli|neapol|verona|pavia|ferrara|siena|perugia|italy|itáli/i.test(
+        [c.place, c.title, c.quote].filter(Boolean).join(" ")
+      );
+    case "onion":
+      return (
+        ["63413", "26811", "76838"].includes(String(c.id)) ||
+        /cibul|mazanec|crux de telcz|kříž z telče/i.test(blob)
+      );
+    default:
+      return blob.toLowerCase().includes(motif.toLowerCase());
+  }
+}
+
+function matchesCipherCard(c: TrophyEvalCard): boolean {
+  const feats: readonly string[] = Array.isArray(c.features) ? c.features : [];
+  if (feats.some((f) => /cipher|wordplay|šifr/i.test(f))) return true;
+  return /šifr|kryptogram|cipher|anagram|akrostich/i.test(
+    [c.rarityReason, c.rarityReason_en, c.title, c.title_en, c.visualNote].filter(Boolean).join(" ")
+  );
+}
+
+function matchesInitialCard(c: TrophyEvalCard): boolean {
+  const feats: readonly string[] = Array.isArray(c.features) ? c.features : [];
+  if (
+    feats.some((f) =>
+      /graphical element|colour change|highlighted writing|iniciál|initial/i.test(f)
+    )
+  ) {
+    return true;
+  }
+  return /iniciál|rubrik|zlat|zlatý|initial|rubric/i.test(
+    [c.rarityReason, c.rarityReason_en, c.visualNote].filter(Boolean).join(" ")
+  );
+}
+
+function matchesVerseCard(c: TrophyEvalCard): boolean {
+  const feats: readonly string[] = Array.isArray(c.features) ? c.features : [];
+  if (feats.some((f) => /verse|verš|rhym/i.test(f))) return true;
+  return /verš|rým|hexametr|distich|verse|rhym/i.test(
+    [c.rarityReason, c.rarityReason_en, c.visualNote, c.title, c.title_en].filter(Boolean).join(" ")
+  );
+}
+
+function countDistinctOwnedPlaces(
+  state: TrophyEvalState | null | undefined,
+  cards: readonly TrophyEvalCard[]
+): number {
+  const uniqueCards = getUniqueCatalogCards(state, cards);
+  const ownedPlaces = new Set<string>();
+  for (const c of uniqueCards) {
+    if (resolveCardOwnedCount(state, c) <= 0) continue;
+    const p = (c.place || "").toLowerCase().trim();
+    if (!p || p.includes("unknown") || p.includes("neznám") || p.includes("neznam") || p === "?") continue;
+    ownedPlaces.add(p.replace(/[?[\]]/g, "").trim());
+  }
+  return ownedPlaces.size;
+}
+
+function countOwnedCenturies(
+  state: TrophyEvalState | null | undefined,
+  cards: readonly TrophyEvalCard[]
+): number {
+  const uniqueCards = getUniqueCatalogCards(state, cards);
+  const centuries = new Set<number>();
+  for (const c of uniqueCards) {
+    if (resolveCardOwnedCount(state, c) <= 0) continue;
+    const y = Number(c.year);
+    if (y >= 800 && y <= 1900) {
+      centuries.add(Math.floor((y - 1) / 100) + 1);
+    }
+  }
+  return centuries.size;
+}
+
+export function getConditionMetric(
+  cond: TrophyCondition,
+  state: TrophyEvalState | null | undefined,
+  cards: readonly TrophyEvalCard[],
+  extraContext?: TrophyEvalContext
+): { actual: number; target: number } {
+  const numVal = Number(cond.value || 0);
+  const uniqueCatalog = getUniqueCatalogCards(state, cards);
+  const ownedCards = uniqueCatalog.filter((c) => resolveCardOwnedCount(state, c) > 0);
+  const fallbackOwnedCount = Object.entries(state?.collection || {}).filter(([, cnt]) => Number(cnt) > 0).length;
+  const stats = state?.stats || {};
 
   switch (cond.type) {
-    case "collection_count": {
-      const count = Object.entries(state?.collection || {}).filter(([_, cnt]) => Number(cnt) > 0).length;
-      return compareValues(count, numVal || 1, cond.operator);
+    case "collection_count":
+      return {
+        actual: uniqueCatalog.length > 0 ? ownedCards.length : fallbackOwnedCount,
+        target: numVal || 1,
+      };
+
+    case "collection_percent": {
+      const total = Math.max(1, uniqueCatalog.length || 200);
+      const pct = Math.floor((ownedCards.length / total) * 100);
+      return { actual: pct, target: numVal || 25 };
     }
 
     case "specific_card": {
       const cardKey = String(cond.target || cond.value || "").toLowerCase();
-      if (!cardKey) return false;
-      return cards.some(
-        (c) =>
-          (Number(state?.collection?.[c.id]) || 0) > 0 &&
-          (String(c.id).toLowerCase() === cardKey ||
-            c.uuid?.toLowerCase() === cardKey ||
-            c.title?.toLowerCase().includes(cardKey) ||
-            c.manuscript?.toLowerCase().includes(cardKey))
-      );
+      const has = cardKey
+        ? ownedCards.some(
+            (c) =>
+              String(c.id).toLowerCase() === cardKey ||
+              c.uuid?.toLowerCase() === cardKey ||
+              c.title?.toLowerCase().includes(cardKey) ||
+              c.manuscript?.toLowerCase().includes(cardKey)
+          )
+        : false;
+      return { actual: has ? 1 : 0, target: 1 };
     }
 
     case "rarity_owned": {
-      const targetRarity = cond.target || cond.value || "Rare";
-      return cards.some((c) => {
-        if ((Number(state?.collection?.[c.id]) || 0) <= 0) return false;
+      const targetRarity = String(cond.target || cond.value || "Rare");
+      const has = ownedCards.some((c) => {
+        if (!c.rarity) return false;
         if (targetRarity === "Rare") return ["Rare", "Epic", "Legendary", "Unique"].includes(c.rarity);
         if (targetRarity === "Epic") return ["Epic", "Legendary", "Unique"].includes(c.rarity);
         if (targetRarity === "Legendary") return ["Legendary", "Unique"].includes(c.rarity);
         return c.rarity === targetRarity;
       });
+      return { actual: has ? 1 : 0, target: 1 };
     }
 
     case "rarity_count": {
       const targetRarity = cond.target || "Rare";
-      if (targetRarity === "FiveLegendaryOrFiveUnique") {
-        const legCount = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && c.rarity === "Legendary").length;
-        const unqCount = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && c.rarity === "Unique").length;
-        return compareValues(legCount, numVal || 5, cond.operator) || compareValues(unqCount, numVal || 5, cond.operator);
-      }
       let matches = 0;
       if (targetRarity === "LegendaryOrUnique" || targetRarity === "Legendary+") {
-        matches = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && (c.rarity === "Legendary" || c.rarity === "Unique")).length;
+        matches = ownedCards.filter((c) => c.rarity === "Legendary" || c.rarity === "Unique").length;
       } else if (targetRarity === "EpicOrHigher" || targetRarity === "Epic+") {
-        matches = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ["Epic", "Legendary", "Unique"].includes(c.rarity)).length;
-      } else if (targetRarity === "RareOrHigher" || targetRarity === "Rare+" || targetRarity === "Rare") {
-        matches = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ["Rare", "Epic", "Legendary", "Unique"].includes(c.rarity)).length;
+        matches = ownedCards.filter((c) => Boolean(c.rarity && ["Epic", "Legendary", "Unique"].includes(c.rarity))).length;
+      } else if (targetRarity === "RareOrHigher" || targetRarity === "Rare+") {
+        matches = ownedCards.filter((c) => Boolean(c.rarity && ["Rare", "Epic", "Legendary", "Unique"].includes(c.rarity))).length;
       } else {
-        matches = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && c.rarity === targetRarity).length;
+        matches = ownedCards.filter((c) => c.rarity === targetRarity).length;
       }
-      return compareValues(matches, numVal || 1, cond.operator);
+      return { actual: matches, target: numVal || 1 };
     }
 
     case "packs_opened":
-      return compareValues(state?.packsOpened || 0, numVal || 1, cond.operator);
+      return { actual: Number(state?.packsOpened || 0), target: numVal || 1 };
 
     case "pack_quality_opened": {
-      const targetQ = cond.target || cond.value;
-      if (extraContext?.packQuality && extraContext.packQuality === targetQ) return true;
-      return Boolean(state?.bonusPacks?.includes(targetQ));
+      const targetQ = String(cond.target || cond.value || "standard");
+      const req = numVal || 1;
+      let count = 0;
+      if (targetQ === "masterwork") count = Number(stats.masterworkOpened || 0);
+      else if (targetQ === "refined") count = Number(stats.refinedOpened || 0);
+      else count = Number(stats.standardOpened || 0);
+      if (extraContext?.packQuality === targetQ && count === 0) count = 1;
+      return { actual: count, target: req };
     }
 
     case "games_played":
-      return compareValues(state?.gamesPlayed || 0, numVal || 1, cond.operator);
+      return { actual: Number(state?.gamesPlayed || 0), target: numVal || 1 };
 
     case "game_mode_played": {
-      if (extraContext?.gameMode) {
-        if (cond.target === "scholar" && (extraContext.gameMode === "cipher" || extraContext.gameMode === "script")) return true;
-        if (extraContext.gameMode === cond.target) return true;
-      }
-      return compareValues(state?.gamesPlayed || 0, numVal || 1, cond.operator);
+      const mode = String(cond.target || "mood");
+      let count = 0;
+      if (mode === "mood") count = Number(stats.moodWins || 0);
+      else if (mode === "cipher" || mode === "scholar" || mode === "script") count = Number(stats.cipherWins || 0);
+      else if (mode === "paleo" || mode === "transcription") count = Number(stats.paleoWins || 0);
+      return { actual: count, target: numVal || 1 };
     }
 
-    case "transcription_accuracy": {
-      const targetAcc = numVal || 100;
-      return compareValues(extraContext?.accuracy || 0, targetAcc, cond.operator);
-    }
+    case "transcription_accuracy":
+      return {
+        actual: Number(extraContext?.accuracy || 0),
+        target: numVal || 100,
+      };
 
     case "streak_days":
-      return compareValues(state?.streak || 0, numVal || 1, cond.operator);
+      return { actual: Number(state?.streak || 0), target: numVal || 1 };
 
-    case "mosaic_pieces":
-      return compareValues(state?.puzzle || 0, numVal || 16, cond.operator) || (cond.operator !== "<=" && Boolean(state?.gallery && state.gallery.length > 0));
+    case "mosaic_pieces": {
+      const done = (state?.gallery || []).length > 0 ? 16 : Number(state?.puzzle || 0);
+      return { actual: done, target: numVal || 16 };
+    }
 
     case "gallery_count":
-      return compareValues((state?.gallery || []).length, numVal || 1, cond.operator);
+      return { actual: Number((state?.gallery || []).length), target: numVal || 1 };
 
     case "player_level": {
       const currentLevel = state?.level || levelForXp(state?.xp || 0);
-      return compareValues(currentLevel, numVal || 1, cond.operator);
+      return { actual: currentLevel, target: numVal || 1 };
     }
 
     case "player_xp":
-      return compareValues(state?.xp || 0, numVal || 100, cond.operator);
+      return { actual: Number(state?.xp || 0), target: numVal || 100 };
 
     case "player_coins":
-      return compareValues(state?.coins || 0, numVal || 100, cond.operator);
+      return { actual: Number(state?.coins || 0), target: numVal || 100 };
 
     case "gift_sent":
-      return compareValues(state?.dailyTradedPartners?.length || 0, numVal || 1, cond.operator) || Boolean(state?.trophies?.includes("philanthropist") || state?.trophies?.includes("first-gift"));
+      return { actual: Number(stats.giftsAndTradesTotal || 0), target: numVal || 1 };
 
-    case "loupe_zoom":
-      return Boolean(extraContext?.loupeMaxUsed || state?.loupeMaxUsed || state?.trophies?.includes("loupe-max") || state?.trophies?.includes("loupe-glance"));
+    case "loupe_zoom": {
+      const used = Boolean(extraContext?.loupeMaxUsed || state?.loupeMaxUsed || state?.trophies?.includes("loupe-max"));
+      return { actual: used ? 1 : 0, target: 1 };
+    }
 
     case "night_scribe": {
       const hour = extraContext?.nowHour !== undefined ? extraContext.nowHour : new Date().getHours();
-      return (hour >= 0 && hour < 4) || (hour >= 22) || Boolean(state?.trophies?.includes("night-owl"));
+      const isNight = (hour >= 0 && hour < 4) || hour >= 22 || Boolean(state?.trophies?.includes("night-owl"));
+      return { actual: isNight ? 1 : 0, target: 1 };
     }
 
     case "scriptorium_place": {
       const placeKey = String(cond.target || cond.value || "").toLowerCase();
-      const count = cards.filter(
+      const count = ownedCards.filter(
         (c) =>
-          (Number(state?.collection?.[c.id]) || 0) > 0 &&
-          (c.place?.toLowerCase().includes(placeKey) ||
-            c.manuscript?.toLowerCase().includes(placeKey) ||
-            (placeKey === "praha" && (c.manuscript?.toLowerCase().includes("nkp") || c.place?.toLowerCase().includes("prague"))) ||
-            (placeKey === "vyssi-brod" && (c.manuscript?.toLowerCase().includes("vb") || c.place?.toLowerCase().includes("brod"))))
+          c.place?.toLowerCase().includes(placeKey) ||
+          c.manuscript?.toLowerCase().includes(placeKey) ||
+          (placeKey === "praha" &&
+            (c.manuscript?.toLowerCase().includes("nkp") ||
+              c.manuscript?.toLowerCase().includes("knm") ||
+              c.place?.toLowerCase().includes("prague"))) ||
+          (placeKey === "vyssi-brod" && (c.manuscript?.toLowerCase().includes("vb") || c.place?.toLowerCase().includes("brod")))
       ).length;
-      return compareValues(count, numVal || 1, cond.operator);
+      return { actual: count, target: numVal || 1 };
     }
 
-    case "multiple_places": {
-      const ownedPlaces = new Set(
-        cards
-          .filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && c.place && !c.place.toLowerCase().includes("unknown"))
-          .map((c) => c.place.toLowerCase().trim())
-      );
-      return compareValues(ownedPlaces.size, numVal || 3, cond.operator);
-    }
+    case "multiple_places":
+      return { actual: countDistinctOwnedPlaces(state, cards), target: numVal || 3 };
 
-    case "cipher": {
-      const count = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ((c as any).features?.includes("Šifra") || (c as any).colophons?.features?.includes("Šifra") || c.features?.some?.((f: string) => f.toLowerCase().includes("šifr")))).length;
-      return compareValues(count, numVal || 1, cond.operator);
-    }
-
-    case "initial": {
-      return cards.some((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ((c as any).features?.includes("Iniciála") || (c as any).colophons?.features?.includes("Iniciála") || c.features?.some?.((f: string) => f.toLowerCase().includes("iniciál"))));
-    }
-
-    case "verse": {
-      return cards.some((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ((c as any).features?.includes("Verše") || (c as any).colophons?.features?.includes("Verše") || c.features?.some?.((f: string) => f.toLowerCase().includes("verš"))));
-    }
+    case "century_span":
+      return { actual: countOwnedCenturies(state, cards), target: numVal || 3 };
 
     case "curio_unlocked":
-      return compareValues(state?.curiosUnlocked?.length || 0, numVal || 1, cond.operator);
+      return { actual: Number(state?.curiosUnlocked?.length || 0), target: numVal || 1 };
+
+    case "cipher":
+      return { actual: ownedCards.filter(matchesCipherCard).length, target: numVal || 1 };
+
+    case "initial":
+      return { actual: ownedCards.filter(matchesInitialCard).length, target: numVal || 1 };
+
+    case "verse":
+      return { actual: ownedCards.filter(matchesVerseCard).length, target: numVal || 1 };
+
+    case "thematic_set": {
+      const motif = String(cond.target || cond.value || "");
+      return {
+        actual: ownedCards.filter((c) => matchesThematicMotif(c, motif)).length,
+        target: numVal || 1,
+      };
+    }
+
+    case "stat_counter": {
+      const key = String(cond.target || "");
+      const rawVal = stats[key];
+      const actual = typeof rawVal === "boolean" ? (rawVal ? 1 : 0) : Number(rawVal || 0);
+      return { actual, target: numVal || 1 };
+    }
+
+    case "max_duplicates": {
+      let maxCnt = 0;
+      for (const c of ownedCards) {
+        const cnt = resolveCardOwnedCount(state, c);
+        if (cnt > maxCnt) maxCnt = cnt;
+      }
+      if (maxCnt === 0) {
+        for (const v of Object.values(state?.collection || {})) {
+          if (Number(v) > maxCnt) maxCnt = Number(v);
+        }
+      }
+      return { actual: maxCnt, target: numVal || 5 };
+    }
+
+    case "has_motto":
+      return { actual: state?.mottoCardId ? 1 : 0, target: 1 };
 
     case "custom": {
       const val = String(cond.target || cond.value || "").toLowerCase();
-            if (val === "gallery_count") {
-        const gCount = (state?.gallery || []).length;
-        return compareValues(gCount, numVal || 1, cond.operator);
-      }
-      if (val === "initial") {
-        return cards.some((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ((c as any).features?.includes("Iniciála") || (c as any).colophons?.features?.includes("Iniciála") || c.features?.some?.((f: string) => f.toLowerCase().includes("iniciál"))));
-      }
-      if (val === "verse") {
-        return cards.some((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ((c as any).features?.includes("Verše") || (c as any).colophons?.features?.includes("Verše") || c.features?.some?.((f: string) => f.toLowerCase().includes("verš"))));
-      }
-      if (val === "cipher") {
-        const count = cards.filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && ((c as any).features?.includes("Šifra") || (c as any).colophons?.features?.includes("Šifra") || c.features?.some?.((f: string) => f.toLowerCase().includes("šifr")))).length;
-        return compareValues(count, numVal || 1, cond.operator);
-      }
+      if (val === "gallery_count") return { actual: Number((state?.gallery || []).length), target: numVal || 1 };
+      if (val === "initial") return { actual: ownedCards.filter(matchesInitialCard).length, target: numVal || 1 };
+      if (val === "verse") return { actual: ownedCards.filter(matchesVerseCard).length, target: numVal || 1 };
+      if (val === "cipher") return { actual: ownedCards.filter(matchesCipherCard).length, target: numVal || 1 };
       if (val === "multiple_places" || val === "places_count") {
-        const ownedPlaces = new Set(
-          cards
-            .filter((c) => (Number(state?.collection?.[c.id]) || 0) > 0 && c.place && !c.place.toLowerCase().includes("unknown"))
-            .map((c) => c.place.toLowerCase().trim())
-        );
-        return compareValues(ownedPlaces.size, numVal || 3, cond.operator);
+        return { actual: countDistinctOwnedPlaces(state, cards), target: numVal || 3 };
       }
-      return Boolean(state?.trophies?.includes(cond.target || cond.value));
+      const keyStr = String(cond.target || cond.value || "");
+      return { actual: keyStr && state?.trophies?.includes(keyStr) ? 1 : 0, target: 1 };
     }
 
     default:
-      return false;
+      return { actual: 0, target: 1 };
   }
 }
 
-/**
- * Vyhodnotí, zda je výzva splněna (všechny podmínky musí platit - AND)
- */
+export function evaluateCondition(
+  cond: TrophyCondition,
+  state: TrophyEvalState | null | undefined,
+  cards: readonly TrophyEvalCard[],
+  extraContext?: TrophyEvalContext
+): boolean {
+  if (!cond || !cond.type) return false;
+  const { actual, target } = getConditionMetric(cond, state, cards, extraContext);
+  if (cond.operator === "==") return actual === target;
+  if (cond.operator === "<=") return actual <= target;
+  return actual >= target;
+}
+
 export function evaluateTrophy(
   trophy: TrophyItem,
-  state: any,
-  cards: any[],
-  extraContext?: any
+  state: TrophyEvalState | null | undefined,
+  cards: readonly TrophyEvalCard[],
+  extraContext?: TrophyEvalContext
 ): boolean {
   if (!trophy) return false;
   if (state?.trophies?.includes(trophy.id)) return true;
 
-  // Pokud má definované podmínky
   if (trophy.conditions && trophy.conditions.length > 0) {
     return trophy.conditions.every((cond) => evaluateCondition(cond, state, cards, extraContext));
   }
 
-  // Fallback na starší requirement_type
   if (trophy.requirement_type) {
     return evaluateCondition(
       {
-        type: trophy.requirement_type as any,
+        type: trophy.requirement_type as TrophyConditionType,
         value: trophy.requirement_value,
         target: String(trophy.requirement_value || ""),
       },
@@ -1607,25 +2025,42 @@ export function evaluateTrophy(
     );
   }
 
-  // Fallback dle ID
-  switch (trophy.id) {
-    case "first-spark":
-      return (state?.packsOpened || 0) >= 1;
-    case "first-pack":
-      return Object.keys(state?.collection || {}).length >= 5;
-    case "collector":
-      return Object.keys(state?.collection || {}).length >= 10;
-    case "bibliophile":
-      return Object.keys(state?.collection || {}).length >= 20;
-    case "streak-7":
-      return (state?.streak || 0) >= 7;
-    case "streak":
-      return (state?.streak || 0) >= 16 || (state?.puzzle || 0) >= 16;
-    case "mosaic-master":
-      return (state?.puzzle || 0) >= 16 || Boolean(state?.gallery && state.gallery.length > 0);
-    case "paleographer":
-      return (state?.gamesPlayed || 0) >= 3;
-    default:
-      return false;
+  return false;
+}
+
+export function getTrophyProgress(
+  trophy: TrophyItem,
+  state: TrophyEvalState | null | undefined,
+  cards: readonly TrophyEvalCard[]
+): { current: number; target: number; percent: number } {
+  if (state?.trophies?.includes(trophy.id)) {
+    const primary = trophy.conditions?.[0];
+    const targetVal = primary ? getConditionMetric(primary, state, cards).target : 1;
+    const t = Math.max(1, targetVal);
+    return { current: t, target: t, percent: 100 };
   }
+
+  const conds = trophy.conditions || [];
+  if (conds.length === 0) {
+    return { current: 0, target: 1, percent: 0 };
+  }
+
+  if (conds.length === 1) {
+    const { actual, target } = getConditionMetric(conds[0], state, cards);
+    const safeTarget = Math.max(1, target);
+    const clamped = Math.min(safeTarget, Math.max(0, actual));
+    return {
+      current: clamped,
+      target: safeTarget,
+      percent: Math.round((clamped / safeTarget) * 100),
+    };
+  }
+
+  const ratios = conds.map((c) => {
+    const { actual, target } = getConditionMetric(c, state, cards);
+    return Math.min(1, Math.max(0, actual) / Math.max(1, target));
+  });
+  const avg = Math.round((ratios.reduce((s, r) => s + r, 0) / ratios.length) * 100);
+  const doneCount = ratios.filter((r) => r >= 1).length;
+  return { current: doneCount, target: conds.length, percent: avg };
 }
