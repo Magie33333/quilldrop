@@ -9,7 +9,7 @@
 BEGIN;
 
 -- ------------------------------------------------------------------------------
--- 1) #63235 · Dvoubarevný kolofon písaře Ulrica (Staré Brno, 1234) [Legendary]
+-- 1) #63235 · Šťastný Ulricus v nebi (Staré Brno, 1234) [Legendary]
 -- ------------------------------------------------------------------------------
 WITH upserted_colophon AS (
   INSERT INTO public.colophons (
@@ -55,8 +55,8 @@ INSERT INTO public.cards (
 SELECT
   id,
   'card-63235',
-  'Dvoubarevný kolofon písaře Ulrica',
-  'Two-Color Calligraphic Colophon of Ulricus',
+  'Šťastný Ulricus v nebi',
+  'Happy Ulricus in heaven',
   'Legendary',
   'Jeden z nejstarších rukopisů v moravských fondech (13. století) zdobený velkolepým střídavě červeným a modrým písmem a veršovaným požehnáním písaři Ulricovi.',
   'Early 13th-century manuscript featuring alternating red and blue calligraphic blocks and rhymed blessings for the scribe Ulricus.',
@@ -89,7 +89,7 @@ ON CONFLICT (slug) DO UPDATE SET
 WHERE public.cards.status <> 'published';
 
 -- ------------------------------------------------------------------------------
--- 2) #27549 · Abecední hádanka písaře Adama (Strahov, 1405) [Legendary]
+-- 2) #27549 · Uhádni moje jméno (Strahov, 1405) [Legendary]
 -- ------------------------------------------------------------------------------
 WITH upserted_colophon AS (
   INSERT INTO public.colophons (
@@ -135,8 +135,8 @@ INSERT INTO public.cards (
 SELECT
   id,
   'card-27549',
-  'Abecední hádanka písaře Adama',
-  'Alphabet Riddle of Scribe Adam',
+  'Uhádni moje jméno',
+  'Guess my name',
   'Legendary',
   'Mistrovská veršovaná šifra skrývající jméno ADAM podle pořadí písmen v abecedě (1 + 4 + 1 + 12) spolu s římským chronogramem a omluvou za rukopis.',
   'Masterful rhymed alphabet riddle encoding the name ADAM by letter positions (1st + 4th + 1st + 12th) paired with a Roman-numeral puzzle and modest apology.',
@@ -169,7 +169,7 @@ ON CONFLICT (slug) DO UPDATE SET
 WHERE public.cards.status <> 'published';
 
 -- ------------------------------------------------------------------------------
--- 3) #63688 · Píšu, piju, šílím — učit se nechci! (Praha, 1410–1420) [Legendary]
+-- 3) #63688 · Píšu, piju, učit se nechci (Praha, 1410–1420) [Legendary]
 -- ------------------------------------------------------------------------------
 WITH upserted_colophon AS (
   INSERT INTO public.colophons (
@@ -215,8 +215,8 @@ INSERT INTO public.cards (
 SELECT
   id,
   'card-63688',
-  'Píšu, piju, šílím — učit se nechci!',
-  'I Write, Drink, Go Mad — I Won''t Study!',
+  'Píšu, piju, učit se nechci',
+  'I write, drink, refuse to study',
   'Legendary',
   'Nadčasová studentská zpověď z pražské univerzitní fakulty svobodných umění z let 1410–1420 hned pod traktátem o logických klamech, doplněná abecedou.',
   'Timeless Prague university confession from 1410–1420 following a treatise on logical fallacies, complete with ornamental alphabet pen-trials underneath.',
@@ -249,7 +249,7 @@ ON CONFLICT (slug) DO UPDATE SET
 WHERE public.cards.status <> 'published';
 
 -- ------------------------------------------------------------------------------
--- 4) #27575 · Strahovský kodex: Opat pije dobré víno (Čechy, 1466) [Unique]
+-- 4) #27575 · Opat pije dobré víno (Čechy, 1466) [Unique]
 -- ------------------------------------------------------------------------------
 WITH upserted_colophon AS (
   INSERT INTO public.colophons (
@@ -295,8 +295,8 @@ INSERT INTO public.cards (
 SELECT
   id,
   'card-27575',
-  'Strahovský kodex: Opat pije dobré víno',
-  'The Strahov Codex: Good Wine for the Abbot',
+  'Opat pije dobré víno',
+  'The abbot drinks good wine',
   'Unique',
   'Slavný notovaný goliardský popěvek přímo ze Strahovského hudebního kodexu, utahující si z klášterní hierarchie u vinného džbánu.',
   'Celebrated Goliardic drinking satire complete with mensural musical notation inside the famous 15th-century Strahov Codex.',
@@ -329,7 +329,7 @@ ON CONFLICT (slug) DO UPDATE SET
 WHERE public.cards.status <> 'published';
 
 -- ------------------------------------------------------------------------------
--- 5) #27171 · Sestra Magdalena Topplerin z Medingenu (Medingen, 1476) [Unique]
+-- 5) #27171 · Napsala sestra Magdalena (Medingen, 1476) [Unique]
 -- ------------------------------------------------------------------------------
 WITH upserted_colophon AS (
   INSERT INTO public.colophons (
@@ -375,8 +375,8 @@ INSERT INTO public.cards (
 SELECT
   id,
   'card-27171',
-  'Sestra Magdalena Topplerin z Medingenu',
-  'Sister Magdalena Topplerin of Maria Medingen',
+  'Napsala sestra Magdalena',
+  'Written by Sister Magdalena',
   'Unique',
   'Vzácný podepsaný rubrikovaný kolofon ženy-písařky: dominikánská převorka sestra Magdalena Topplerin z Medingenu prosí na závěr čtenáře o modlitbu.',
   'Rare rubricated colophon by a named woman scribe: Sister Magdalena Topplerin of the reformed Maria Medingen Dominican convent asks readers to pray for her.',
@@ -409,7 +409,7 @@ ON CONFLICT (slug) DO UPDATE SET
 WHERE public.cards.status <> 'published';
 
 -- ------------------------------------------------------------------------------
--- 6) #77685 · Budyšínský kolofon: Mistr Jan z Husince upálen pro pravdu (Budyšín, 1417) [Unique]
+-- 6) #77685 · Upálen v Kostnici pro pravdu (Budyšín, 1417) [Unique]
 -- ------------------------------------------------------------------------------
 WITH upserted_colophon AS (
   INSERT INTO public.colophons (
@@ -455,8 +455,8 @@ INSERT INTO public.cards (
 SELECT
   id,
   'card-77685',
-  'Budyšínský kolofon: Mistr Jan z Husince upálen pro pravdu',
-  'Bautzen Colophon: Master Jan Hus Burned for the Truth',
+  'Upálen v Kostnici pro pravdu',
+  'Burned at Constance for the truth',
   'Unique',
   'Mimořádné svědectví ze 17. července 1417 v jednom z nejstarších husitských sborníků (Jan Hus a Jakoubek ze Stříbra): červeně orámovaný kolofon k De ecclesia výslovně vyznává, že Jan Hus byl v Kostnici upálen za věrně hlásanou pravdu.',
   'Extraordinary witness from 17 July 1417 in one of the earliest surviving Hussite miscellanies (Jan Hus & Jakoubek of Stříbro): a red-ruled colophon to De ecclesia testifying that Hus was burned at Constance for faithfully preaching evangelical truth.',
@@ -489,7 +489,7 @@ ON CONFLICT (slug) DO UPDATE SET
 WHERE public.cards.status <> 'published';
 
 -- ------------------------------------------------------------------------------
--- 7) #75459 · Autoportrét písaře Petra ze Zhořelce (Zhořelec, 1442) [Unique]
+-- 7) #75459 · Petrův autoportrét (Zhořelec, 1442) [Unique]
 -- ------------------------------------------------------------------------------
 WITH upserted_colophon AS (
   INSERT INTO public.colophons (
@@ -535,8 +535,8 @@ INSERT INTO public.cards (
 SELECT
   id,
   'card-75459',
-  'Autoportrét písaře Petra ze Zhořelce',
-  'Self-Portrait of Scribe Petrus of Görlitz',
+  'Petrův autoportrét',
+  'Petrus''s self-portrait',
   'Unique',
   'Mimořádně vzácná dobová perokresba tváře samotného písaře Petra přímo vedle záhlavního kolofonu a škrtnutých slov „nicht“ z roku 1442.',
   'Exceptionally rare pen-drawn face of the scribe Petrus himself right beside his 1442 colophon and playful German interjections ''nicht''.',
