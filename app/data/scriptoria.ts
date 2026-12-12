@@ -46,7 +46,7 @@ export const SCRIPTORIA_PLACES: ScriptoriumPlace[] = [
     x: 48,
     y: 36,
     icon: "👑",
-    matchKeywords: ["prague", "praha", "prag", "pragae", "pragens", "castro", "sanctorum", "klementinum", "klementin", "karolin", "strahov", "břevnov", "brevnov", "staré město", "stare mesto", "nové město", "nove mesto", "hradčany", "hradcany", "vyšehrad", "vysehrad", "národní knihovna", "narodni knihovna", "czechia (praha?)", "knihovna národního muzea", "narodniho muzea", "collegium omnium sanctorum", "nazaretská kolej", "nazaretska", "jadwiga", "reginae"],
+    matchKeywords: ["prague", "praha", "prag", "pragae", "pragens", "castro", "sanctorum", "klementinum", "klementin", "karolin", "strahov", "břevnov", "brevnov", "staré město", "stare mesto", "nové město", "nove mesto", "hradčany", "hradcany", "vyšehrad", "vysehrad", "národní knihovna", "narodni knihovna", "nk cr", "nk čr", "czechia (praha?)", "knihovna národního muzea", "narodniho muzea", "collegium omnium sanctorum", "nazaretská kolej", "nazaretska", "jadwiga", "reginae"],
   },
   {
     id: "olomouc",
@@ -1068,6 +1068,86 @@ export const SCRIPTORIA_PLACES: ScriptoriumPlace[] = [
     icon: "🏰",
     matchKeywords: ["seeberg"],
   },
+  {
+    id: "gorlitz",
+    name: "Zhořelec (Görlitz)",
+    name_en: "Görlitz",
+    region: "Horní Lužice",
+    region_en: "Upper Lusatia",
+    country: "Německo (historicky Koruna česká)",
+    country_en: "Germany (historically Crown of Bohemia)",
+    modernRepository: "Národní knihovna ČR (Klementinum)",
+    modernRepository_en: "National Library of the Czech Republic (Clementinum)",
+    description: "Významné město Horní Lužice v soustátí Koruny české. Zdejší latinskou školou prošel například písař Petr, který roku 1442 doplnil svůj gramatický kolofon o autoportrét.",
+    description_en: "Prominent Upper Lusatian city within the Crown of Bohemia. In 1442, the scribe Petrus closed a Latin verb treatise here with a lively sketched self-portrait.",
+    lat: 51.1506,
+    lng: 14.9687,
+    zoom: 11,
+    x: 52,
+    y: 26,
+    icon: "✍️",
+    matchKeywords: ["zhořelec", "zhorelec", "görlitz", "gorlitz", "grelicz", "gerlicz"],
+  },
+  {
+    id: "bautzen",
+    name: "Budyšín (Bautzen)",
+    name_en: "Bautzen",
+    region: "Horní Lužice",
+    region_en: "Upper Lusatia",
+    country: "Německo (historicky Koruna česká)",
+    country_en: "Germany (historically Crown of Bohemia)",
+    modernRepository: "Stadtbibliothek Bautzen / Gersdorffsche Stiftungsbibliothek (SLUB Dresden)",
+    modernRepository_en: "Stadtbibliothek Bautzen / Gersdorff Foundation Library (SLUB Dresden)",
+    description: "Historická metropole Horní Lužice spojená s českou korunou i raným šířením husitských spisů. Budyšínský sborník 8° 6 z roku 1417 uchovává jeden z nejstarších opisů Husova traktátu De ecclesia.",
+    description_en: "Historic capital of Upper Lusatia tied to the Bohemian Crown and the early spread of Hussite treatises. Bautzen MS 8° 6 (1417) preserves one of the earliest copies of Jan Hus's De ecclesia.",
+    lat: 51.1814,
+    lng: 14.4239,
+    zoom: 11,
+    x: 49,
+    y: 26,
+    icon: "🔥",
+    matchKeywords: ["budyšín", "budysin", "bautzen", "st. petri bautzen", "gersdorff"],
+  },
+  {
+    id: "medingen",
+    name: "Klášter Maria Medingen",
+    name_en: "Maria Medingen Convent",
+    region: "Švábsko, Bavorsko",
+    region_en: "Swabia, Bavaria",
+    country: "Německo",
+    country_en: "Germany",
+    modernRepository: "Knihovna Národního muzea v Praze (KNM)",
+    modernRepository_en: "National Museum Library, Prague (KNM)",
+    description: "Dominikánský ženský klášter ve švábském Mödingenu, kam sestra Magdalena Topplerin přenesla reformní knižní kulturu a roku 1476 zde osobně opsala německý překlad Kassiánových Rozmluv otců.",
+    description_en: "Dominican women's convent in Swabian Mödingen where Sister Magdalena Topplerin championed monastic book culture and copied a German translation of Cassian's Conferences in 1476.",
+    lat: 48.6508,
+    lng: 10.4314,
+    zoom: 11,
+    x: 28,
+    y: 53,
+    icon: "🌹",
+    matchKeywords: ["medingen", "maria medingen", "mödingen", "modingen"],
+  },
+  {
+    id: "trier",
+    name: "Trevír (Trier) & Tours",
+    name_en: "Trier & Tours",
+    region: "Porýní / klášter sv. Martina",
+    region_en: "Rhineland / Abbey of St. Martin",
+    country: "Německo / Francie",
+    country_en: "Germany / France",
+    modernRepository: "Královská kanonie premonstrátů na Strahově",
+    modernRepository_en: "Royal Canonry of Premonstratensians at Strahov",
+    description: "Proslulá karolinská centra knižní malby a kaligrafie. V opatství sv. Martina v Tours vznikl v 9. století Strahovský evangeliář, jenž byl v 10. století doplněn iluminacemi v Trevíru.",
+    description_en: "Renowned Carolingian centers of calligraphy and illumination. The 9th-century Strahov Gospels originated at St. Martin's Abbey in Tours before receiving Ottonian miniatures in Trier.",
+    lat: 49.7596,
+    lng: 6.6439,
+    zoom: 10,
+    x: 14,
+    y: 41,
+    icon: "✨",
+    matchKeywords: ["trevír", "trevir", "trier", "tours", "moselle"],
+  },
 ];
 
 export function getPlaceName(place: ScriptoriumPlace, lang: "cs" | "en" = "cs"): string {
@@ -1103,9 +1183,11 @@ export function getScriptoriumForCard(card?: { place?: string; manuscript?: stri
     pNorm.includes("neznam") ||
     pNorm === "czechia" ||
     pNorm === "czechia?" ||
+    pNorm === "cechy" ||
     pNorm === "bohemia" ||
     pNorm === "moravia" ||
-    pNorm === "central europe";
+    pNorm === "central europe" ||
+    pNorm === "stredni evropa";
 
   // 1. SPECIFICKÉ MÍSTO SEPSÁNÍ (pokud je známo z kolofonu a nejde o obecné zemské označení)
   if (!isGenericPlace) {
@@ -1177,7 +1259,7 @@ export function getScriptoriumForCard(card?: { place?: string; manuscript?: stri
   if (pNorm.includes("helvet") || pNorm.includes("svycar") || pNorm.includes("swiss")) {
     return SCRIPTORIA_PLACES.find((x) => x.id === "basel") || SCRIPTORIA_PLACES[0];
   }
-  if (pNorm.includes("czech") || pNorm.includes("cesk") || pNorm.includes("bohem")) {
+  if (pNorm.includes("czech") || pNorm.includes("cesk") || pNorm.includes("bohem") || pNorm === "cechy") {
     return SCRIPTORIA_PLACES.find((x) => x.id === "praha")!;
   }
 
@@ -1194,9 +1276,11 @@ function isGenericOriginString(rawPlace?: string): boolean {
     norm.includes("unknown") ||
     norm.includes("neznam") ||
     norm === "czechia" ||
+    norm === "cechy" ||
     norm === "bohemia" ||
     norm === "moravia" ||
     norm === "central europe" ||
+    norm === "stredni evropa" ||
     norm === "german speaking" ||
     norm === "germany" ||
     norm === "austria" ||

@@ -849,34 +849,15 @@ function shuffleArray<T>(arr: T[]): T[] {
   return copy;
 }
 
-export function shuffleQuestionChoices(q: QuestionData, avoidCorrectIndex?: number): QuestionData {
+export function shuffleQuestionChoices(q: QuestionData): QuestionData {
   if (!q.options || q.options.length < 2) return q;
   const rawCorrect =
     Number.isInteger(q.correct_index) && q.correct_index >= 0 && q.correct_index < q.options.length
       ? q.correct_index
       : 0;
 
-  let indices = shuffleArray(q.options.map((_, idx) => idx));
-  let nextCorrectIndex = indices.indexOf(rawCorrect);
-
-  if (avoidCorrectIndex !== undefined && q.options.length >= 2 && nextCorrectIndex === avoidCorrectIndex) {
-    for (let attempt = 0; attempt < 10; attempt++) {
-      indices = shuffleArray(q.options.map((_, idx) => idx));
-      nextCorrectIndex = indices.indexOf(rawCorrect);
-      if (nextCorrectIndex !== avoidCorrectIndex) break;
-    }
-    if (nextCorrectIndex === avoidCorrectIndex) {
-      const otherCandidates = indices
-        .map((_, idx) => idx)
-        .filter((idx) => idx !== nextCorrectIndex);
-      const other = otherCandidates[Math.floor(Math.random() * otherCandidates.length)];
-      if (other !== undefined) {
-        [indices[nextCorrectIndex], indices[other]] = [indices[other], indices[nextCorrectIndex]];
-        nextCorrectIndex = other;
-      }
-    }
-  }
-
+  const indices = shuffleArray(q.options.map((_, idx) => idx));
+  const nextCorrectIndex = Math.max(0, indices.indexOf(rawCorrect));
   const nextOptions = indices.map((i) => q.options[i]);
   const nextOptionsEn =
     q.options_en && q.options_en.length === q.options.length
@@ -896,8 +877,7 @@ export function buildQuestSession(
   cards: Card[],
   completedIds: string[],
   _lang: Language,
-  liveQuestions: QuestionData[] = DEFAULT_QUESTIONS,
-  avoidCorrectIndex?: number
+  liveQuestions: QuestionData[] = DEFAULT_QUESTIONS
 ): QuestionData[] {
   const questionBank = liveQuestions.length > 0 ? liveQuestions : DEFAULT_QUESTIONS;
 
@@ -932,7 +912,7 @@ export function buildQuestSession(
   const pool = unseen.length > 0 ? unseen : candidatePool;
   const chosen = pool[Math.floor(Math.random() * Math.max(1, pool.length))];
 
-  return chosen ? [shuffleQuestionChoices(chosen, avoidCorrectIndex)] : [];
+  return chosen ? [shuffleQuestionChoices(chosen)] : [];
 }
 
 export function evaluateNewTrophies(

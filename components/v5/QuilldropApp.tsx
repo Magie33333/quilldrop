@@ -240,7 +240,6 @@ export default function QuilldropApp() {
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stateRef = useRef<V5State>(state);
   const lastVisibilitySyncRef = useRef<number>(0);
-  const lastQuestCorrectIndexRef = useRef<Partial<Record<GameKind, number>>>({});
 
   useEffect(() => {
     stateRef.current = state;
@@ -1008,12 +1007,8 @@ export default function QuilldropApp() {
       allCards,
       state.completedQuestionsToday,
       lang,
-      questionsBank,
-      lastQuestCorrectIndexRef.current[kind]
+      questionsBank
     );
-    if (kind !== "paleo" && sessionQuestions[0]) {
-      lastQuestCorrectIndexRef.current[kind] = sessionQuestions[0].correct_index;
-    }
     setQuestSession({ kind, questions: sessionQuestions, isPractice });
   };
 
